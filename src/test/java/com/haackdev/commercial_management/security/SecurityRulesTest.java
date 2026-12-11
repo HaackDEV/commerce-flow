@@ -72,9 +72,9 @@ public class SecurityRulesTest {
     public void rotaProtegidaDeveNegarAcessoSemToken() throws Exception {
         ResultActions resultado = mockMvc.perform(get("/clientes"));
 
-        // Hoje o Spring Security responde 403 quando não há token.
-        // O ideal seria 401; isso fica para um PR próprio.
-        resultado.andExpect(status().isForbidden());
+        resultado.andExpect(status().isUnauthorized()); // HTTP 401: falta autenticação
+        resultado.andExpect(jsonPath("$.message").value("Token ausente, inválido ou expirado"));
+        resultado.andExpect(jsonPath("$.path").value("/clientes"));
     }
 
     @Test
@@ -82,7 +82,7 @@ public class SecurityRulesTest {
         ResultActions resultado = mockMvc.perform(get("/clientes")
                 .header("Authorization", "Bearer token-invalido"));
 
-        resultado.andExpect(status().isForbidden());
+        resultado.andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -93,7 +93,7 @@ public class SecurityRulesTest {
         ResultActions resultado = mockMvc.perform(get("/clientes")
                 .header("Authorization", "Bearer " + token));
 
-        resultado.andExpect(status().isForbidden());
+        resultado.andExpect(status().isUnauthorized());
     }
 
     // -------------------------------------------------------------
