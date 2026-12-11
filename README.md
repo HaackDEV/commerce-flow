@@ -1,5 +1,6 @@
 # CommerceFlow — Sistema de Gestão Comercial
 
+[![CI](https://github.com/HaackDEV/commerce-flow/actions/workflows/ci.yml/badge.svg)](https://github.com/HaackDEV/commerce-flow/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java-25-orange?style=for-the-badge&logo=openjdk)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.3-green?style=for-the-badge&logo=springboot)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-blue?style=for-the-badge&logo=postgresql)
