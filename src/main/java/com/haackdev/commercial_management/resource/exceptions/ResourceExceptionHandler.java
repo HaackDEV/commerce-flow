@@ -4,6 +4,7 @@ import com.haackdev.commercial_management.service.exceptions.DatabaseException;
 import com.haackdev.commercial_management.service.exceptions.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -37,6 +38,16 @@ public class ResourceExceptionHandler {
         String error = "Violação de integridade de dados";
         HttpStatus status = HttpStatus.BAD_REQUEST; //Retorna código 400
         String message = "Erro ao processar a requisição. Verifique se os dados enviados já existem no sistema.";
+        StandardError err = new StandardError(Instant.now(), status.value(), error, message, request.getRequestURI());
+        return ResponseEntity.status(status).body(err);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<StandardError> authentication(AuthenticationException e, HttpServletRequest request) {
+        String error = "Não autorizado";
+        HttpStatus status = HttpStatus.UNAUTHORIZED; //Retorna código 401
+        // Mensagem genérica de propósito: não revela se o email existe ou se a senha está errada
+        String message = "Email ou senha inválidos";
         StandardError err = new StandardError(Instant.now(), status.value(), error, message, request.getRequestURI());
         return ResponseEntity.status(status).body(err);
     }
