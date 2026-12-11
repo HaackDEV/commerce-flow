@@ -63,16 +63,16 @@ Este documento centraliza o planejamento estratégico, as diretrizes de engenhar
 ### Fase 6: Consolidação - *[NEXT]*
 *Objetivo: Fechar as pendências antes de adicionar novas tecnologias.*
 
-- [ ] Corrigir o teste `contextLoads` (definir `jwt.secret` no perfil `test`).
-- [ ] Testes da camada de autenticação (`AuthResource`, `JwtService`, `UsuarioService`) e de Bean Validation (body inválido → 422).
-- [ ] Retornar **401** (e não 403) em requisições sem token.
+- [x] Corrigir o teste `contextLoads` (definir `jwt.secret` no perfil `test`).
+- [x] Testes da camada de autenticação (`AuthResource`, `JwtService`, `UsuarioService`) e de Bean Validation (body inválido → 422).
+- [x] Retornar **401** (e não 403) em requisições sem token.
 - [ ] Instalar o GitHub App da Render para o **auto-deploy** voltar a funcionar (hoje o deploy é manual).
-- [ ] Pipeline de **CI no GitHub Actions** (build + testes a cada push/PR) e badge no README.
+- [x] Pipeline de **CI no GitHub Actions** (build + testes a cada push/PR) e badge no README.
 - [ ] Controle de acesso baseado em **Roles** (`hasRole` / `@PreAuthorize` usando o `RoleUsuario`).
-- [ ] Migrations com **Flyway** e remoção do `ddl-auto=update` em produção.
+- [x] Migrations com **Flyway** e remoção do `ddl-auto=update` em produção.
 - [ ] **Paginação** nos endpoints de listagem (`Page` / `Pageable`).
 - [ ] Documentação de Schemas OpenAPI detalhados.
-- [ ] Atualizar README (URL de clone ainda aponta para `sistema-gestao-wonder`).
+- [x] Atualizar README (URL de clone ainda aponta para `sistema-gestao-wonder`).
 - [ ] *(Decisão de produto)* Isolar os dados por usuário: cada representante vê apenas seus clientes, pedidos e desenvolvimentos.
 
 ### Fase 7: Interface Gráfica (Frontend)
