@@ -25,6 +25,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+import static org.hamcrest.Matchers.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -158,5 +159,68 @@ public class PedidoResourceTest {
 
         resultado.andExpect(status().isOk());
         resultado.andExpect(jsonPath("$.id").value(idExistente));
+    }
+
+    // -------------------------------------------------------------
+    // CENÁRIOS DE VALIDAÇÃO (422 - Bean Validation)
+    // O @Valid barra o request antes de chegar no service.
+    // -------------------------------------------------------------
+
+    @Test
+    public void insertDeveRetornarUnprocessableEntityQuandoCamposObrigatoriosEstiveremVazios() throws Exception {
+        ResultActions resultado = mockMvc.perform(post("/pedidos")
+                .content("{}")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON));
+
+        resultado.andExpect(status().isUnprocessableEntity()); // HTTP 422
+        resultado.andExpect(jsonPath("$.errors[*].fieldName", hasItems("clienteId", "dataPedido", "itens")));
+        verify(service, never()).insert(any());
+    }
+
+    @Test
+    public void insertDeveRetornarUnprocessableEntityQuandoPedidoNaoTiverItens() throws Exception {
+        String corpoJson = """
+                {"clienteId": 1, "dataPedido": "2026-01-10", "itens": []}
+                """;
+
+        ResultActions resultado = mockMvc.perform(post("/pedidos")
+                .content(corpoJson)
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON));
+
+        resultado.andExpect(status().isUnprocessableEntity());
+        resultado.andExpect(jsonPath("$.errors[0].fieldName").value("itens"));
+        resultado.andExpect(jsonPath("$.errors[0].message").value("O pedido deve conter pelo menos um item"));
+    }
+
+    @Test
+    public void insertDeveValidarCadaItemDoPedido() throws Exception {
+        // O @Valid na lista de itens faz a validação descer para cada ItemPedidoRequest
+        String corpoJson = """
+                {"clienteId": 1, "dataPedido": "2026-01-10",
+                 "itens": [{"produtoId": 1, "quantidade": 0, "valorUnitario": -10.0}]}
+                """;
+
+        ResultActions resultado = mockMvc.perform(post("/pedidos")
+                .content(corpoJson)
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON));
+
+        resultado.andExpect(status().isUnprocessableEntity());
+        resultado.andExpect(jsonPath("$.errors", hasSize(2)));
+        resultado.andExpect(jsonPath("$.errors[*].fieldName",
+                hasItems("itens[0].quantidade", "itens[0].valorUnitario")));
+    }
+
+    @Test
+    public void updateDeveRetornarUnprocessableEntityQuandoRequestForInvalido() throws Exception {
+        ResultActions resultado = mockMvc.perform(put("/pedidos/{id}", idExistente)
+                .content("{}")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON));
+
+        resultado.andExpect(status().isUnprocessableEntity());
+        verify(service, never()).update(any(), any());
     }
 }
