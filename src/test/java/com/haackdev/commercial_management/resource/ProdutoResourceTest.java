@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import java.math.BigDecimal;
 import java.util.List;
 
+import static org.hamcrest.Matchers.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -168,5 +169,50 @@ public class ProdutoResourceTest {
         resultado.andExpect(status().isOk());
         resultado.andExpect(jsonPath("$.id").value(idExistente));
         resultado.andExpect(jsonPath("$.descricao").value("Camiseta Wonder"));
+    }
+
+    // -------------------------------------------------------------
+    // CENÁRIOS DE VALIDAÇÃO (422 - Bean Validation)
+    // O @Valid barra o request antes de chegar no service.
+    // -------------------------------------------------------------
+
+    @Test
+    public void insertDeveRetornarUnprocessableEntityQuandoCamposObrigatoriosEstiveremVazios() throws Exception {
+        ResultActions resultado = mockMvc.perform(post("/produtos")
+                .content("{}")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON));
+
+        resultado.andExpect(status().isUnprocessableEntity()); // HTTP 422
+        resultado.andExpect(jsonPath("$.errors[*].fieldName", hasItems("fornecedorId", "codigoProduto", "descricao")));
+        verify(service, never()).insert(any());
+    }
+
+    @Test
+    public void insertDeveRetornarUnprocessableEntityQuandoValorForNegativo() throws Exception {
+        String corpoJson = """
+                {"fornecedorId": 1, "codigoProduto": "P-001", "descricao": "Camiseta",
+                 "valorCusto": 10.0, "valorVenda": -5.0}
+                """;
+
+        ResultActions resultado = mockMvc.perform(post("/produtos")
+                .content(corpoJson)
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON));
+
+        resultado.andExpect(status().isUnprocessableEntity());
+        resultado.andExpect(jsonPath("$.errors", hasSize(1)));
+        resultado.andExpect(jsonPath("$.errors[0].fieldName").value("valorVenda"));
+    }
+
+    @Test
+    public void updateDeveRetornarUnprocessableEntityQuandoRequestForInvalido() throws Exception {
+        ResultActions resultado = mockMvc.perform(put("/produtos/{id}", idExistente)
+                .content("{}")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON));
+
+        resultado.andExpect(status().isUnprocessableEntity());
+        verify(service, never()).update(any(), any());
     }
 }

@@ -21,6 +21,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 
 import java.util.List;
 
+import static org.hamcrest.Matchers.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -223,5 +224,52 @@ public class ClienteResourceTest {
                 .accept(MediaType.APPLICATION_JSON));
 
         resultado.andExpect(status().isNotFound());
+    }
+
+    // -------------------------------------------------------------
+    // CENÁRIOS DE VALIDAÇÃO (422 - Bean Validation)
+    // O @Valid barra o request antes de chegar no service.
+    // -------------------------------------------------------------
+
+    @Test
+    public void insertDeveRetornarUnprocessableEntityQuandoCamposObrigatoriosEstiveremVazios() throws Exception {
+        ResultActions resultado = mockMvc.perform(post("/clientes")
+                .content("{}")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON));
+
+        resultado.andExpect(status().isUnprocessableEntity()); // HTTP 422
+        resultado.andExpect(jsonPath("$.message").value("Um ou mais campos estão inválidos"));
+        resultado.andExpect(jsonPath("$.errors[*].fieldName", hasItems("razaoSocial", "nomeFantasia", "cnpj")));
+        verify(service, never()).insert(any()); // o service nem é chamado
+    }
+
+    @Test
+    public void insertDeveRetornarUnprocessableEntityQuandoFormatosForemInvalidos() throws Exception {
+        String corpoJson = """
+                {"razaoSocial": "Razão Social", "nomeFantasia": "Wonder SA",
+                 "cnpj": "123", "estado": "SCC", "emailGeral": "nao-e-email"}
+                """;
+
+        ResultActions resultado = mockMvc.perform(post("/clientes")
+                .content(corpoJson)
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON));
+
+        resultado.andExpect(status().isUnprocessableEntity());
+        resultado.andExpect(jsonPath("$.errors", hasSize(3)));
+        resultado.andExpect(jsonPath("$.errors[*].fieldName", hasItems("cnpj", "estado", "emailGeral")));
+        resultado.andExpect(jsonPath("$.errors[*].message", hasItem("CNPJ deve ter 14 dígitos")));
+    }
+
+    @Test
+    public void updateDeveRetornarUnprocessableEntityQuandoRequestForInvalido() throws Exception {
+        ResultActions resultado = mockMvc.perform(put("/clientes/{id}", idExistente)
+                .content("{}")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON));
+
+        resultado.andExpect(status().isUnprocessableEntity());
+        verify(service, never()).update(any(), any());
     }
 }

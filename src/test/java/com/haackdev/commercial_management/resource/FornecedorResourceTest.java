@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.List;
 
+import static org.hamcrest.Matchers.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -147,5 +148,34 @@ public class FornecedorResourceTest {
         resultado.andExpect(status().isOk());
         resultado.andExpect(jsonPath("$.id").value(idExistente));
         resultado.andExpect(jsonPath("$.nomeFantasia").value("Tech Fornecedora"));
+    }
+
+    // -------------------------------------------------------------
+    // CENÁRIOS DE VALIDAÇÃO (422 - Bean Validation)
+    // O @Valid barra o request antes de chegar no service.
+    // -------------------------------------------------------------
+
+    @Test
+    public void insertDeveRetornarUnprocessableEntityQuandoNomeFantasiaEstiverEmBranco() throws Exception {
+        ResultActions resultado = mockMvc.perform(post("/fornecedores")
+                .content("{\"nomeFantasia\": \"\"}")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON));
+
+        resultado.andExpect(status().isUnprocessableEntity()); // HTTP 422
+        resultado.andExpect(jsonPath("$.errors[0].fieldName").value("nomeFantasia"));
+        resultado.andExpect(jsonPath("$.errors[0].message").value("Nome Fantasia é obrigatório"));
+        verify(service, never()).insert(any());
+    }
+
+    @Test
+    public void updateDeveRetornarUnprocessableEntityQuandoNomeFantasiaEstiverEmBranco() throws Exception {
+        ResultActions resultado = mockMvc.perform(put("/fornecedores/{id}", idExistente)
+                .content("{\"nomeFantasia\": \"\"}")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON));
+
+        resultado.andExpect(status().isUnprocessableEntity());
+        verify(service, never()).update(any(), any());
     }
 }
