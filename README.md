@@ -38,12 +38,15 @@ Representantes comerciais autônomos gerenciam amostras, pilotagens e pedidos de
 | **Framework** | Spring Boot 4.0.3 | Ecossistema maduro, produtividade e injeção de dependências robusta. |
 | **Persistência** | Spring Data JPA + Hibernate 7 | Abstração eficiente para acesso a dados e mapeamento objeto-relacional (ORM). |
 | **Banco** | PostgreSQL 17 (Supabase) | Integridade referencial, robustez e suporte avançado para dados complexos. |
+| **Migrações** | Flyway | Schema versionado em arquivos SQL no repositório; o Hibernate só valida (`ddl-auto=validate`) e nunca altera o banco sozinho. |
+| **Segurança** | Spring Security + JWT (jjwt) | Autenticação *stateless*: a API não guarda sessão, cada requisição traz seu token assinado (HS256). Senhas com hash BCrypt. |
 | **Validação** | Jakarta Bean Validation | Garantia de integridade dos dados na entrada da API (*Fail-fast validation*). |
 | **Mapeamento** | MapStruct 1.6 | Conversão de DTOs em tempo de compilação, garantindo alta performance e segurança de tipos (*type-safety*). |
 | **Documentação** | Springdoc OpenAPI 3 (Swagger UI) | Contrato de API vivo e interativo, facilitando a integração para clientes/front-end. |
 | **Containers** | Docker + Docker Compose | Padronização de ambiente (o código funciona em qualquer máquina) e onboarding rápido. |
 | **Deploy** | Render (Dockerfile multi-stage) | CI/CD fluido com imagens Docker otimizadas (multi-stage) para deploy mais rápido e leve. |
-| **Testes** | JUnit 5 + Mockito | Garantia de qualidade com testes unitários focados nas regras de negócio e testes de integração. |
+| **Testes** | JUnit 5 + Mockito + MockMvc | Testes unitários das regras de negócio, testes da camada web e testes de integração da segurança com H2. |
+| **CI** | GitHub Actions | Build e todos os testes rodam a cada push e Pull Request; nada entra na `main` com teste quebrado. |
 
 ---
 
@@ -58,8 +61,40 @@ Resource (Controller) → Service → Repository → Entity
 - **DTOs com Java Records** — Isolamento total entre o contrato da API e o modelo do banco de dados, garantindo imutabilidade.
 - **Constructor Injection** — Evita problemas de testes e acoplamento gerados pelo uso de `@Autowired` em propriedades (*Field Injection*).
 - **Rich Domain Model** — Regras de negócio essenciais são encapsuladas nas próprias entidades, evitando o antipattern de *Anemic Domain Model*.
-- **Global Exception Handler (`@RestControllerAdvice`)** — Padronização de erros da API com respostas HTTP semânticas (400, 404, 422, 500) e tratadas de forma centralizada.
+- **Global Exception Handler (`@ControllerAdvice`)** — Padronização de erros da API com respostas HTTP semânticas (400, 401, 404, 422, 500) e tratadas de forma centralizada, sempre no mesmo formato JSON.
 - **Idempotência no Seed** — O `DataSeedConfig` garante que a população de dados inicial (cargos, configurações) seja segura e não cause duplicações em novos deploys.
+
+---
+
+## 🔐 Segurança e autenticação
+
+Todas as rotas da API exigem um **token JWT**, exceto as públicas: cadastro (`POST /usuarios`), login (`POST /auth/login`), Swagger e `/actuator/health`.
+
+```
+1. POST /usuarios      {"nome", "email", "senha"}   → 201 (senha salva com hash BCrypt)
+2. POST /auth/login    {"email", "senha"}           → 200 {"token": "eyJ..."}
+3. GET  /clientes      Authorization: Bearer eyJ... → 200
+```
+
+O token é validado a cada requisição pelo `JwtAuthFilter` (assinatura, expiração e se o usuário ainda existe). Respostas de erro:
+
+| Situação | Status | Mensagem |
+|---|---|---|
+| Rota protegida sem token, ou com token inválido/expirado | **401** | `Token ausente, inválido ou expirado` |
+| Login com email ou senha errados | **401** | `Email ou senha inválidos` (a mesma nos dois casos, para não revelar quais emails existem) |
+| Body inválido (Bean Validation) | **422** | Lista de campos em `errors[]` |
+
+No Swagger: faça login, copie o token e use o botão **Authorize**.
+
+---
+
+## 🗄️ Banco de dados e migrações
+
+O schema é versionado com **Flyway**, em `src/main/resources/db/migration`:
+
+- `V1__schema_inicial.sql` cria todas as tabelas. Num banco vazio ela roda no primeiro start; no banco de produção, que já existia, o Flyway apenas registrou a versão 1 como *baseline*.
+- Toda mudança de schema entra como um novo arquivo (`V2__...sql`, `V3__...sql`), nunca editando um já aplicado.
+- O Hibernate roda com `ddl-auto=validate`: se as entidades não baterem com o banco, a aplicação não sobe, em vez de alterar o banco por conta própria.
 
 ---
 
@@ -69,17 +104,17 @@ Resource (Controller) → Service → Repository → Entity
 
 ```bash
 # 1. Clone o repositório
-git clone https://github.com/HaackDEV/sistema-gestao-wonder.git
-cd sistema-gestao-wonder
+git clone https://github.com/HaackDEV/commerce-flow.git
+cd commerce-flow
 
 # 2. Configure as variáveis de ambiente
 cp .env.example .env
-# Edite o .env com seus valores
+# Edite o .env com seus valores (DB_URL, DB_USER, DB_PASS, JWT_SECRET)
 
 # 3. Suba o banco
 docker compose up -d
 
-# 4. Rode a aplicação
+# 4. Rode a aplicação (o Flyway cria as tabelas no primeiro start)
 ./mvnw spring-boot:run        # Linux/macOS
 mvnw.cmd spring-boot:run      # Windows
 
@@ -92,10 +127,16 @@ http://localhost:8080/swagger-ui.html
 ## 🧪 Testes
 
 ```bash
-./mvnw test
+./mvnw verify
 ```
 
-Cobertura: camada de serviço (unitários com Mockito) e camada web (integração com @WebMvcTest).
+**123 testes**, rodando a cada push e Pull Request no [GitHub Actions](https://github.com/HaackDEV/commerce-flow/actions/workflows/ci.yml):
+
+- **Services** — regras de negócio com Mockito (incluindo senha com hash e role padrão no cadastro).
+- **Controllers** — `@WebMvcTest` com MockMvc: status, JSON de resposta e **422** para body inválido em todos os endpoints com `@Valid`.
+- **JWT** — geração e validação de token; rejeita token expirado, malformado ou assinado com outra chave.
+- **Segurança (integração)** — `SecurityRulesTest` sobe a aplicação com os filtros reais e H2: rotas públicas, **401** sem token e o fluxo completo cadastro → login → rota protegida.
+- **Banco** — o H2 dos testes é criado pela própria migração do Flyway, então o CI quebra se migração e entidades saírem de sincronia.
 
 ---
 
