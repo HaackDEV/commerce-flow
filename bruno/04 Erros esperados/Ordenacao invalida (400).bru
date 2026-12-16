@@ -1,0 +1,19 @@
+meta {
+  name: Ordenacao invalida (400)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/clientes?sort=campoQueNaoExiste
+  body: none
+  auth: inherit
+}
+
+params:query {
+  sort: campoQueNaoExiste
+}
+
+assert {
+  res.status: eq 400
+}
