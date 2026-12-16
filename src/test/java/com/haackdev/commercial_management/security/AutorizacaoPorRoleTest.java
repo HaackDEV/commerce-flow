@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -197,5 +198,25 @@ public class AutorizacaoPorRoleTest {
     public void semTokenDeveSer401ENao403() throws Exception {
         mockMvc.perform(delete("/clientes/{id}", ID_INEXISTENTE))
                 .andExpect(status().isUnauthorized());
+    }
+
+    // -------------------------------------------------------------
+    // USUÁRIOS: listar é só do ADMIN; o /me é de todos
+    // -------------------------------------------------------------
+
+    @Test
+    public void representanteNaoListaUsuariosMasVeOProprioPerfil() throws Exception {
+        comToken(get("/usuarios"), tokenRepresentante).andExpect(status().isForbidden());
+        comToken(get("/usuarios/me"), tokenRepresentante).andExpect(status().isOk());
+    }
+
+    @Test
+    public void adminListaOsUsuariosComPerfilESemSenha() throws Exception {
+        comToken(get("/usuarios").param("sort", "email"), tokenAdmin)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].email", hasItem("representante@teste.com")))
+                .andExpect(jsonPath("$.content[*].perfil", hasItem("ADMIN")))
+                .andExpect(jsonPath("$.content[0].senha").doesNotExist())
+                .andExpect(jsonPath("$.page.size").value(20));
     }
 }

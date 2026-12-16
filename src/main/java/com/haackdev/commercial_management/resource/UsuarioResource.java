@@ -7,6 +7,10 @@ import com.haackdev.commercial_management.service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PagedModel;
+import org.springframework.data.web.SortDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,6 +39,12 @@ public class UsuarioResource {
         URI uri = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
                 .buildAndExpand(response.id()).toUri();
         return ResponseEntity.created(uri).body(response);
+    }
+
+    @Operation(summary = "Lista os usuários", description = "Retorna todos os usuários com o perfil de cada um. Serve para escolher o novo representante na transferência de cliente.")
+    @GetMapping
+    public ResponseEntity<PagedModel<UsuarioResponse>> findAll(@ParameterObject @SortDefault(sort = "id") Pageable pageable) {
+        return ResponseEntity.ok().body(new PagedModel<>(usuarioService.findAll(pageable)));
     }
 
     @Operation(summary = "Usuário logado", description = "Devolve quem é o dono do token e o perfil dele (REPRESENTANTE ou ADMIN). O front usa para decidir o que mostrar, inclusive depois de recarregar a página.")
