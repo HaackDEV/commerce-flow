@@ -69,7 +69,7 @@ Resource (Controller) → Service → Repository → Entity
 
 ## 🔐 Segurança e autenticação
 
-Todas as rotas da API exigem um **token JWT**, exceto as públicas: cadastro (`POST /usuarios`), login (`POST /auth/login`), Swagger e `/actuator/health`.
+Todas as rotas da API exigem um **token JWT**, exceto as públicas: cadastro (`POST /usuarios`), login (`POST /auth/login`), Swagger, `/actuator/health` e a raiz `/` (que redireciona para o Swagger).
 
 ```
 1. POST /usuarios      {"nome", "email", "senha"}   → 201 (senha salva com hash BCrypt)
