@@ -42,7 +42,7 @@ Este documento centraliza o planejamento estratégico, as diretrizes de engenhar
 - [x]  Configurar Springdoc Swagger UI (Documentação Interativa).
 - [x]  Testes de Unidade (`Service Layer`).
 - [x]  Testes de Integração (`Controller Layer` com `@WebMvcTest`).
-- [ ]  Documentação de Schemas OpenAPI detalhados *(movido para a Fase 6)*.
+- [x]  Documentação de Schemas OpenAPI detalhados *(feito na Fase 6)*.
 
 ### Fase 4: Segurança (Spring Security & JWT)
 *Objetivo: Elevar a arquitetura do projeto para padrões corporativos, protegendo endpoints antes da integração com o front.*
@@ -71,7 +71,7 @@ Este documento centraliza o planejamento estratégico, as diretrizes de engenhar
 - [x] Controle de acesso baseado em **Roles** (`hasRole` no `WebSecurityConfig` usando o `RoleUsuario`; 403 em JSON).
 - [x] Migrations com **Flyway** e remoção do `ddl-auto=update` em produção.
 - [x] **Paginação** nos endpoints de listagem (`Page` / `Pageable`, resposta em `PagedModel`).
-- [ ] Documentação de Schemas OpenAPI detalhados.
+- [x] Documentação de Schemas OpenAPI detalhados (respostas de erro por regra central, exemplos nos DTOs e teste que compara o Swagger com o comportamento real).
 - [x] Atualizar README (URL de clone ainda aponta para `sistema-gestao-wonder`).
 - [ ] *(Decisão de produto)* Isolar os dados por usuário: cada representante vê apenas seus clientes, pedidos e desenvolvimentos.
 
