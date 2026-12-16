@@ -11,6 +11,10 @@
 
 **🌐 [Swagger UI — Live Demo](https://commerce-flow-kdbb.onrender.com/swagger-ui/index.html)**
 
+**🔑 Conta de demonstração:** `demo@example.com` / `demo1234`. É um representante com 6 clientes, pedidos e desenvolvimentos. Faça login em `POST /auth/login`, clique em **Authorize** e cole o token. Ele só enxerga a própria carteira: os clientes de outros representantes respondem 404.
+
+> A primeira requisição pode levar até um minuto: no plano gratuito, o Render desliga a API quando ela fica sem uso.
+
 ---
 
 ## 💡 Problema que resolve
@@ -133,6 +137,22 @@ O schema é versionado com **Flyway**, em `src/main/resources/db/migration`:
 - `V2__representante_do_cliente.sql` dá um dono a cada cliente. Os clientes que já existiam vão para o ADMIN mais antigo. Se houver clientes e nenhum ADMIN, a migration falha inteira e o deploy não sobe (a versão anterior segue no ar).
 - Toda mudança de schema entra como um novo arquivo (`V2__...sql`, `V3__...sql`), nunca editando um já aplicado.
 - O Hibernate roda com `ddl-auto=validate`: se as entidades não baterem com o banco, a aplicação não sobe, em vez de alterar o banco por conta própria.
+
+---
+
+## 🌱 Dados de demonstração
+
+Os dados de produção são fictícios e criados em dois passos, em `scripts/povoar/`:
+
+1. `catalogo.sql`: fornecedores e produtos, rodado no banco. Criar catálogo é só do ADMIN, e o script não usa a senha do ADMIN.
+2. `povoar.py`: representantes, clientes, pedidos e desenvolvimentos, criados **pela própria API**. Assim o valor total é calculado pelo sistema e cada cliente nasce na carteira de quem fez login.
+
+```bash
+SENHA_REPRESENTANTES='...' python3 scripts/povoar/povoar.py                                  # produção
+BASE_URL=http://localhost:8080 SENHA_REPRESENTANTES='...' python3 scripts/povoar/povoar.py   # local
+```
+
+Os dois podem rodar de novo: o que já existe é pulado. Os CNPJs têm o dígito verificador errado de propósito, para nunca coincidirem com empresas reais.
 
 ---
 
