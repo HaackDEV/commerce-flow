@@ -51,4 +51,9 @@ public class Cliente implements Serializable{
 
     @Column(name = "condicoes_pagamento")
     private String condicoesPagamento;
+
+    // Dono do cliente. Pedidos e desenvolvimentos seguem este dono.
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "representante_id", nullable = false)
+    private Usuario representante;
 }

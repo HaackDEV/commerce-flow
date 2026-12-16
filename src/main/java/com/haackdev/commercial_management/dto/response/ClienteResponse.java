@@ -12,6 +12,8 @@ public record ClienteResponse(
     String emailGeral,
     String contatoDesenvolvimento,
     String contatoCompras,
-    String condicoesPagamento
+    String condicoesPagamento,
+    Long representanteId,
+    String representanteNome
 ) {
 }

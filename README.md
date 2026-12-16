@@ -96,9 +96,11 @@ Todo cadastro entra como **REPRESENTANTE**. O que cada perfil pode fazer:
 
 | Operação | REPRESENTANTE | ADMIN |
 |---|---|---|
-| Ver tudo (listagens e detalhes) | ✅ | ✅ |
-| Criar e editar clientes, desenvolvimentos e pedidos | ✅ | ✅ |
+| Ver clientes, pedidos e desenvolvimentos | Só da carteira dele | Todos |
+| Ver fornecedores e produtos (catálogo) | ✅ | ✅ |
+| Criar e editar clientes, desenvolvimentos e pedidos | ✅ (na carteira dele) | ✅ |
 | Criar e editar fornecedores e produtos (catálogo) | ❌ | ✅ |
+| Transferir um cliente para outro representante | ❌ | ✅ |
 | Apagar qualquer registro | ❌ | ✅ |
 
 Sem permissão, a API responde **403** `Seu perfil não tem permissão para esta operação`. As regras ficam centralizadas no `WebSecurityConfig`.
@@ -111,6 +113,16 @@ update tb_usuario set role = 'ROLE_ADMIN' where email = 'email-do-usuario';
 
 Vale na hora, sem precisar logar de novo: o `JwtAuthFilter` busca o usuário (e o perfil) no banco a cada requisição; o token só carrega o email.
 
+### Carteira de cada representante
+
+Cada cliente pertence a um representante: quem o cadastrou. Pedidos e desenvolvimentos seguem o dono do cliente, sem coluna própria.
+
+- O representante só vê e edita os clientes dele (e os pedidos e desenvolvimentos desses clientes).
+- Pedir um dado de outro representante responde **404**, como se ele não existisse. É o que o GitHub faz com repositório privado: um 403 confirmaria que o id existe.
+- O ADMIN vê tudo e passa um cliente para outro representante com `PUT /clientes/{id}/representante`.
+
+O filtro fica nos services (`buscarVisivel`), e o `IsolamentoPorRepresentanteTest` cobre os casos com dois representantes reais.
+
 ---
 
 ## 🗄️ Banco de dados e migrações
@@ -118,6 +130,7 @@ Vale na hora, sem precisar logar de novo: o `JwtAuthFilter` busca o usuário (e 
 O schema é versionado com **Flyway**, em `src/main/resources/db/migration`:
 
 - `V1__schema_inicial.sql` cria todas as tabelas. Num banco vazio ela roda no primeiro start; no banco de produção, que já existia, o Flyway apenas registrou a versão 1 como *baseline*.
+- `V2__representante_do_cliente.sql` dá um dono a cada cliente. Os clientes que já existiam vão para o ADMIN mais antigo. Se houver clientes e nenhum ADMIN, a migration falha inteira e o deploy não sobe (a versão anterior segue no ar).
 - Toda mudança de schema entra como um novo arquivo (`V2__...sql`, `V3__...sql`), nunca editando um já aplicado.
 - O Hibernate roda com `ddl-auto=validate`: se as entidades não baterem com o banco, a aplicação não sobe, em vez de alterar o banco por conta própria.
 

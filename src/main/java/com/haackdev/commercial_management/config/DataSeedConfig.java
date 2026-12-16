@@ -1,6 +1,7 @@
 package com.haackdev.commercial_management.config;
 
 import com.haackdev.commercial_management.entity.*;
+import com.haackdev.commercial_management.entity.enums.RoleUsuario;
 import com.haackdev.commercial_management.entity.enums.StatusDesenvolvimento;
 import com.haackdev.commercial_management.repository.*;
 import org.springframework.boot.CommandLineRunner;
@@ -25,14 +26,16 @@ public class DataSeedConfig implements CommandLineRunner {
     private final PedidoRepository pedidoRepository;
 
     private final ItemPedidoRepository itemPedidoRepository;
+    private final UsuarioRepository usuarioRepository;
 
-    public DataSeedConfig(FornecedorRepository fornecedorRepository, ProdutoRepository produtoRepository, ClienteRepository clienteRepository, DesenvolvimentoRepository desenvolvimentoRepository, PedidoRepository pedidoRepository, ItemPedidoRepository itemPedidoRepository) {
+    public DataSeedConfig(FornecedorRepository fornecedorRepository, ProdutoRepository produtoRepository, ClienteRepository clienteRepository, DesenvolvimentoRepository desenvolvimentoRepository, PedidoRepository pedidoRepository, ItemPedidoRepository itemPedidoRepository, UsuarioRepository usuarioRepository) {
         this.fornecedorRepository = fornecedorRepository;
         this.produtoRepository = produtoRepository;
         this.clienteRepository = clienteRepository;
         this.desenvolvimentoRepository = desenvolvimentoRepository;
         this.pedidoRepository = pedidoRepository;
         this.itemPedidoRepository = itemPedidoRepository;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @Override
@@ -43,14 +46,21 @@ public class DataSeedConfig implements CommandLineRunner {
             return;
         }
 
+        // Todo cliente precisa de um representante. Sem ADMIN no banco, não há a quem atribuir.
+        Usuario admin = usuarioRepository.findFirstByRoleOrderByIdAsc(RoleUsuario.ROLE_ADMIN).orElse(null);
+        if (admin == null) {
+            System.out.println("Nenhum ADMIN cadastrado, seed ignorado.");
+            return;
+        }
+
         // --- FORNECEDORES ---
         Fornecedor f1 = new Fornecedor(null, "Alpargatas S/A");
         Fornecedor f2 = new Fornecedor(null, "Nike Brasil");
         fornecedorRepository.saveAll(Arrays.asList(f1, f2));
 
         // --- CLIENTES ---
-        Cliente c1 = new Cliente(null, "Loja de Calcados Silva LTDA", "Silva Sports", "12345678000199", "Rua das Flores, 123", "São Paulo", "SP", "11999999999", "contato@silvasports.com", "João Silva", "Maria Silva", "30/60/90");
-        Cliente c2 = new Cliente(null, "Varejo Fashion S/A", "Fashion Wear", "98765432000188", "Av. Paulista, 1500", "São Paulo", "SP", "11888888888", "compras@fashionwear.com", "Ana Rocha", "Pedro Rocha", "A vista");
+        Cliente c1 = new Cliente(null, "Loja de Calcados Silva LTDA", "Silva Sports", "12345678000199", "Rua das Flores, 123", "São Paulo", "SP", "11999999999", "contato@silvasports.com", "João Silva", "Maria Silva", "30/60/90", admin);
+        Cliente c2 = new Cliente(null, "Varejo Fashion S/A", "Fashion Wear", "98765432000188", "Av. Paulista, 1500", "São Paulo", "SP", "11888888888", "compras@fashionwear.com", "Ana Rocha", "Pedro Rocha", "A vista", admin);
         clienteRepository.saveAll(Arrays.asList(c1, c2));
 
         // --- PRODUTOS ---

@@ -8,12 +8,11 @@ import com.haackdev.commercial_management.dto.response.PedidoResponse;
 import com.haackdev.commercial_management.entity.*;
 import com.haackdev.commercial_management.entity.enums.StatusDesenvolvimento;
 import com.haackdev.commercial_management.mapper.DesenvolvimentoMapper;
-import com.haackdev.commercial_management.repository.ClienteRepository;
 import com.haackdev.commercial_management.repository.DesenvolvimentoRepository;
 import com.haackdev.commercial_management.repository.ProdutoRepository;
+import com.haackdev.commercial_management.security.UsuarioLogado;
 import com.haackdev.commercial_management.service.exceptions.DatabaseException;
 import com.haackdev.commercial_management.service.exceptions.ResourceNotFoundException;
-import jakarta.persistence.EntityNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,33 +20,46 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class DesenvolvimentoService {
 
     private final DesenvolvimentoRepository desenvolvimentoRepository;
     private final DesenvolvimentoMapper desenvolvimentoMapper;
-    private final ClienteRepository clienteRepository;
+    private final ClienteService clienteService;
     private final ProdutoRepository produtoRepository;
     private final PedidoService pedidoService;
+    private final UsuarioLogado usuarioLogado;
 
-    public DesenvolvimentoService(DesenvolvimentoRepository desenvolvimentoRepository, DesenvolvimentoMapper desenvolvimentoMapper, ClienteRepository clienteRepository, ProdutoRepository produtoRepository, PedidoService pedidoService) {
+    public DesenvolvimentoService(DesenvolvimentoRepository desenvolvimentoRepository, DesenvolvimentoMapper desenvolvimentoMapper, ClienteService clienteService, ProdutoRepository produtoRepository, PedidoService pedidoService, UsuarioLogado usuarioLogado) {
         this.desenvolvimentoRepository = desenvolvimentoRepository;
         this.desenvolvimentoMapper = desenvolvimentoMapper;
-        this.clienteRepository = clienteRepository;
+        this.clienteService = clienteService;
         this.produtoRepository = produtoRepository;
         this.pedidoService = pedidoService;
+        this.usuarioLogado = usuarioLogado;
     }
 
-    // Busca todos os desenvolvimentos cadastrados
+    // Busca os desenvolvimentos: o ADMIN vê todos, o representante só os dos clientes dele
     public Page<DesenvolvimentoResponse> findAll(Pageable pageable) {
-        return desenvolvimentoRepository.findAll(pageable).map(desenvolvimentoMapper::desenvolvimentoToDesenvolvimentoResponse); // O banco já devolve só a página pedida (LIMIT/OFFSET)
+        Page<Desenvolvimento> desenvolvimentos = usuarioLogado.isAdmin()
+                ? desenvolvimentoRepository.findAll(pageable)
+                : desenvolvimentoRepository.findByClienteRepresentante(usuarioLogado.get(), pageable);
+        return desenvolvimentos.map(desenvolvimentoMapper::desenvolvimentoToDesenvolvimentoResponse); // O banco já devolve só a página pedida (LIMIT/OFFSET)
     }
 
     // Busca um desenvolvimento pelo ID
     public DesenvolvimentoResponse findById(Long id) {
-        return desenvolvimentoRepository.findById(id).map(desenvolvimentoMapper::desenvolvimentoToDesenvolvimentoResponse) // Retorna um desenvolvimento convertido para DTO
-                .orElseThrow(() -> new ResourceNotFoundException(id));
+        return desenvolvimentoMapper.desenvolvimentoToDesenvolvimentoResponse(buscarVisivel(id));
+    }
+
+    // Desenvolvimento de cliente de outro representante dá 404, como se não existisse
+    private Desenvolvimento buscarVisivel(Long id) {
+        Optional<Desenvolvimento> desenvolvimento = usuarioLogado.isAdmin()
+                ? desenvolvimentoRepository.findById(id)
+                : desenvolvimentoRepository.findByIdAndClienteRepresentante(id, usuarioLogado.get());
+        return desenvolvimento.orElseThrow(() -> new ResourceNotFoundException(id));
     }
 
     // Insere um novo desenvolvimento
@@ -55,15 +67,12 @@ public class DesenvolvimentoService {
         Desenvolvimento desenvolvimento = desenvolvimentoMapper.requestToDesenvolvimento(request); // Converte um DesenvolvimentoRequest para Desenvolvimento
         desenvolvimento.setId(null); // Define o ID como null para que o banco de dados gere um novo ID
 
-        if (!clienteRepository.existsById(request.clienteId())) {
-            throw new ResourceNotFoundException(request.clienteId());
-        }
+        Cliente cliente = clienteService.buscarVisivel(request.clienteId()); // Precisa ser visível para quem está logado
 
         if (!produtoRepository.existsById(request.produtoId())) {
             throw new ResourceNotFoundException(request.produtoId());
         }
 
-        Cliente cliente = clienteRepository.getReferenceById(request.clienteId());
         Produto produto = produtoRepository.getReferenceById(request.produtoId());
 
         desenvolvimento.setCliente(cliente);
@@ -88,29 +97,19 @@ public class DesenvolvimentoService {
 
     // Atualiza um desenvolvimento existente
     public DesenvolvimentoResponse update(Long id, DesenvolvimentoRequest desenvolvimentoRequest) {
-        try {
-            Desenvolvimento entity = desenvolvimentoRepository.getReferenceById(id);
-            updateData(entity, desenvolvimentoRequest);
+        Desenvolvimento entity = buscarVisivel(id); // 404 se não existe ou se é de outro representante
+        Cliente cliente = clienteService.buscarVisivel(desenvolvimentoRequest.clienteId());
 
-            if (!clienteRepository.existsById(desenvolvimentoRequest.clienteId())) {
-                throw new ResourceNotFoundException(desenvolvimentoRequest.clienteId());
-            }
-
-            if (!produtoRepository.existsById(desenvolvimentoRequest.produtoId())) {
-                throw new ResourceNotFoundException(desenvolvimentoRequest.produtoId());
-            }
-
-            Cliente cliente = clienteRepository.getReferenceById(desenvolvimentoRequest.clienteId());
-            Produto produto = produtoRepository.getReferenceById(desenvolvimentoRequest.produtoId());
-
-            entity.setCliente(cliente);
-            entity.setProduto(produto);
-
-            entity = desenvolvimentoRepository.save(entity);
-            return desenvolvimentoMapper.desenvolvimentoToDesenvolvimentoResponse(entity);
-        } catch (EntityNotFoundException e) {
-            throw new ResourceNotFoundException(id);
+        if (!produtoRepository.existsById(desenvolvimentoRequest.produtoId())) {
+            throw new ResourceNotFoundException(desenvolvimentoRequest.produtoId());
         }
+
+        updateData(entity, desenvolvimentoRequest);
+        Produto produto = produtoRepository.getReferenceById(desenvolvimentoRequest.produtoId());
+        entity.setCliente(cliente);
+        entity.setProduto(produto);
+        entity = desenvolvimentoRepository.save(entity);
+        return desenvolvimentoMapper.desenvolvimentoToDesenvolvimentoResponse(entity);
     }
 
     // Metodo auxiliar para atualizar os dados do desenvolvimento
@@ -126,8 +125,7 @@ public class DesenvolvimentoService {
 
     @Transactional
     public PedidoResponse converterEmPedido(Long id) {
-        Desenvolvimento desenvolvimento = desenvolvimentoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(id));
+        Desenvolvimento desenvolvimento = buscarVisivel(id);
 
         if (desenvolvimento.getVirouPedido() == true) {
             throw new DatabaseException("Este desenvolvimento já foi convertido em pedido.");

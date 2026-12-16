@@ -1,6 +1,7 @@
 package com.haackdev.commercial_management.resource;
 
 import com.haackdev.commercial_management.dto.request.ClienteRequest;
+import com.haackdev.commercial_management.dto.request.TransferenciaClienteRequest;
 import com.haackdev.commercial_management.dto.response.ClienteResponse;
 import com.haackdev.commercial_management.service.ClienteService;
 
@@ -31,7 +32,7 @@ public class ClienteResource {
         this.service = service;
     }
 
-    @Operation(summary = "Busca todos os clientes", description = "Retorna uma lista de todos os clientes cadastrados no sistema.")
+    @Operation(summary = "Busca todos os clientes", description = "Retorna os clientes visíveis para quem está logado: o ADMIN vê todos, o representante só a carteira dele.")
     @GetMapping
     public ResponseEntity<PagedModel<ClienteResponse>> findAll(@ParameterObject @SortDefault(sort = "id") Pageable pageable) {
         Page<ClienteResponse> clientes = service.findAll(pageable);
@@ -45,7 +46,7 @@ public class ClienteResource {
         return ResponseEntity.ok().body(response);
     }
 
-    @Operation(summary = "Insere um novo cliente", description = "Cadastra um novo cliente na base de dados com as informações fornecidas e retorna o cliente criado.")
+    @Operation(summary = "Insere um novo cliente", description = "Cadastra um novo cliente na base de dados com as informações fornecidas e retorna o cliente criado. Quem cadastra vira o representante do cliente.")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Recurso criado com sucesso")
     @PostMapping
     public ResponseEntity<ClienteResponse> insert(@Valid @RequestBody ClienteRequest request) {
@@ -67,6 +68,13 @@ public class ClienteResource {
     @PutMapping("/{id}")
     public ResponseEntity<ClienteResponse> update(@PathVariable Long id, @Valid @RequestBody ClienteRequest request) {
         ClienteResponse response = service.update(id, request);
+        return ResponseEntity.ok().body(response);
+    }
+
+    @Operation(summary = "Transfere um cliente para outro representante", description = "Passa o cliente, com seus pedidos e desenvolvimentos, para a carteira de outro usuário.")
+    @PutMapping("/{id}/representante")
+    public ResponseEntity<ClienteResponse> transferir(@PathVariable Long id, @Valid @RequestBody TransferenciaClienteRequest request) {
+        ClienteResponse response = service.transferir(id, request);
         return ResponseEntity.ok().body(response);
     }
 }

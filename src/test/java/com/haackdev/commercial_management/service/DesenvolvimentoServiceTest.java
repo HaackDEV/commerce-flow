@@ -5,14 +5,14 @@ import com.haackdev.commercial_management.dto.request.PedidoRequest;
 import com.haackdev.commercial_management.dto.response.DesenvolvimentoResponse;
 import com.haackdev.commercial_management.dto.response.PedidoResponse;
 import com.haackdev.commercial_management.entity.*;
+import com.haackdev.commercial_management.entity.enums.RoleUsuario;
 import com.haackdev.commercial_management.entity.enums.StatusDesenvolvimento;
 import com.haackdev.commercial_management.mapper.DesenvolvimentoMapper;
-import com.haackdev.commercial_management.repository.ClienteRepository;
 import com.haackdev.commercial_management.repository.DesenvolvimentoRepository;
 import com.haackdev.commercial_management.repository.ProdutoRepository;
+import com.haackdev.commercial_management.security.UsuarioLogado;
 import com.haackdev.commercial_management.service.exceptions.DatabaseException;
 import com.haackdev.commercial_management.service.exceptions.ResourceNotFoundException;
-import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,13 +48,16 @@ public class DesenvolvimentoServiceTest {
     private DesenvolvimentoMapper desenvolvimentoMapper;
 
     @Mock
-    private ClienteRepository clienteRepository;
+    private ClienteService clienteService;
 
     @Mock
     private ProdutoRepository produtoRepository;
 
     @Mock
     private PedidoService pedidoService;
+
+    @Mock
+    private UsuarioLogado usuarioLogado;
 
     @InjectMocks
     private DesenvolvimentoService service;
@@ -68,6 +71,7 @@ public class DesenvolvimentoServiceTest {
     private DesenvolvimentoRequest desenvolvimentoRequest;
     private DesenvolvimentoResponse desenvolvimentoResponse;
     private PedidoResponse pedidoResponse;
+    private Usuario representante;
 
     /**
      * Preparação inicial, ocorre ANTES de cada método de teste ser executado.
@@ -78,9 +82,15 @@ public class DesenvolvimentoServiceTest {
         idExistente = 1L;
         idInexistente = 99L;
 
+        // Por padrão, quem está logado é um REPRESENTANTE (o caso mais restrito)
+        representante = new Usuario(5L, "Representante", "rep@teste.com", "senha", RoleUsuario.ROLE_REPRESENTANTE);
+        Mockito.lenient().when(usuarioLogado.get()).thenReturn(representante);
+        Mockito.lenient().when(usuarioLogado.isAdmin()).thenReturn(false);
+
         cliente = new Cliente();
         cliente.setId(10L);
         cliente.setNomeFantasia("Cliente Teste");
+        cliente.setRepresentante(representante);
 
         produto = new Produto();
         produto.setId(20L);
@@ -119,10 +129,10 @@ public class DesenvolvimentoServiceTest {
     // -------------------------------------------------------------
 
     @Test
-    public void findAllDeveRetornarListaDeDesenvolvimentoResponse() {
+    public void findAllDoRepresentanteDeveBuscarSoDesenvolvimentosDosClientesDele() {
         // ARRANGE
         Pageable pageable = PageRequest.of(0, 20);
-        Mockito.when(desenvolvimentoRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(desenvolvimento), pageable, 1));
+        Mockito.when(desenvolvimentoRepository.findByClienteRepresentante(representante, pageable)).thenReturn(new PageImpl<>(List.of(desenvolvimento), pageable, 1));
         Mockito.when(desenvolvimentoMapper.desenvolvimentoToDesenvolvimentoResponse(desenvolvimento)).thenReturn(desenvolvimentoResponse);
 
         // ACT
@@ -132,12 +142,26 @@ public class DesenvolvimentoServiceTest {
         Assertions.assertFalse(result.isEmpty());
         Assertions.assertEquals(idExistente, result.getContent().get(0).id());
         Assertions.assertEquals("Cliente Teste", result.getContent().get(0).clienteNomeFantasia());
+        Mockito.verify(desenvolvimentoRepository, Mockito.never()).findAll(pageable);
+    }
+
+    @Test
+    public void findAllDoAdminDeveBuscarTodos() {
+        Mockito.when(usuarioLogado.isAdmin()).thenReturn(true);
+        Pageable pageable = PageRequest.of(0, 20);
+        Mockito.when(desenvolvimentoRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(desenvolvimento), pageable, 1));
+        Mockito.when(desenvolvimentoMapper.desenvolvimentoToDesenvolvimentoResponse(desenvolvimento)).thenReturn(desenvolvimentoResponse);
+
+        Page<DesenvolvimentoResponse> result = service.findAll(pageable);
+
+        Assertions.assertEquals(1, result.getContent().size());
+        Mockito.verify(desenvolvimentoRepository, Mockito.never()).findByClienteRepresentante(any(), any());
     }
 
     @Test
     public void findByIdDeveRetornarDesenvolvimentoResponseQuandoIdExistir() {
         // ARRANGE
-        Mockito.when(desenvolvimentoRepository.findById(idExistente)).thenReturn(Optional.of(desenvolvimento));
+        Mockito.when(desenvolvimentoRepository.findByIdAndClienteRepresentante(idExistente, representante)).thenReturn(Optional.of(desenvolvimento));
         Mockito.when(desenvolvimentoMapper.desenvolvimentoToDesenvolvimentoResponse(desenvolvimento)).thenReturn(desenvolvimentoResponse);
 
         // ACT
@@ -150,7 +174,7 @@ public class DesenvolvimentoServiceTest {
 
     @Test
     public void findByIdDeveLancarResourceNotFoundExceptionQuandoIdNaoExistir() {
-        Mockito.when(desenvolvimentoRepository.findById(idInexistente)).thenReturn(Optional.empty());
+        Mockito.when(desenvolvimentoRepository.findByIdAndClienteRepresentante(idInexistente, representante)).thenReturn(Optional.empty());
         Assertions.assertThrows(ResourceNotFoundException.class, () -> service.findById(idInexistente));
     }
 
@@ -164,9 +188,8 @@ public class DesenvolvimentoServiceTest {
         Mockito.when(desenvolvimentoMapper.requestToDesenvolvimento(any())).thenReturn(new Desenvolvimento());
         
         // Simulando que Cliente e Produto existem no banco
-        Mockito.when(clienteRepository.existsById(10L)).thenReturn(true);
+        Mockito.when(clienteService.buscarVisivel(10L)).thenReturn(cliente);
         Mockito.when(produtoRepository.existsById(20L)).thenReturn(true);
-        Mockito.when(clienteRepository.getReferenceById(10L)).thenReturn(cliente);
         Mockito.when(produtoRepository.getReferenceById(20L)).thenReturn(produto);
         
         Mockito.when(desenvolvimentoRepository.save(any())).thenReturn(desenvolvimento);
@@ -184,9 +207,10 @@ public class DesenvolvimentoServiceTest {
     @Test
     public void insertDeveLancarResourceNotFoundExceptionQuandoClienteNaoExistir() {
         Mockito.when(desenvolvimentoMapper.requestToDesenvolvimento(any())).thenReturn(new Desenvolvimento());
-        Mockito.when(clienteRepository.existsById(10L)).thenReturn(false);
+        Mockito.when(clienteService.buscarVisivel(10L)).thenThrow(new ResourceNotFoundException(10L)); // não existe ou é de outro representante
 
         Assertions.assertThrows(ResourceNotFoundException.class, () -> service.insert(desenvolvimentoRequest));
+        Mockito.verify(desenvolvimentoRepository, Mockito.never()).save(any());
     }
 
     // -------------------------------------------------------------
@@ -196,11 +220,10 @@ public class DesenvolvimentoServiceTest {
     @Test
     public void updateDeveRetornarDesenvolvimentoResponseQuandoIdExistir() {
         // ARRANGE
-        Mockito.when(desenvolvimentoRepository.getReferenceById(idExistente)).thenReturn(desenvolvimento);
+        Mockito.when(desenvolvimentoRepository.findByIdAndClienteRepresentante(idExistente, representante)).thenReturn(Optional.of(desenvolvimento));
         
-        Mockito.when(clienteRepository.existsById(10L)).thenReturn(true);
+        Mockito.when(clienteService.buscarVisivel(10L)).thenReturn(cliente);
         Mockito.when(produtoRepository.existsById(20L)).thenReturn(true);
-        Mockito.when(clienteRepository.getReferenceById(10L)).thenReturn(cliente);
         Mockito.when(produtoRepository.getReferenceById(20L)).thenReturn(produto);
         
         Mockito.when(desenvolvimentoRepository.save(any())).thenReturn(desenvolvimento);
@@ -217,7 +240,7 @@ public class DesenvolvimentoServiceTest {
 
     @Test
     public void updateDeveLancarResourceNotFoundExceptionQuandoIdNaoExistir() {
-        Mockito.when(desenvolvimentoRepository.getReferenceById(idInexistente)).thenThrow(EntityNotFoundException.class);
+        Mockito.when(desenvolvimentoRepository.findByIdAndClienteRepresentante(idInexistente, representante)).thenReturn(Optional.empty());
         Assertions.assertThrows(ResourceNotFoundException.class, () -> service.update(idInexistente, desenvolvimentoRequest));
     }
 
@@ -249,7 +272,7 @@ public class DesenvolvimentoServiceTest {
     @Test
     public void converterEmPedidoDeveRetornarPedidoResponseQuandoSucesso() {
         // ARRANGE
-        Mockito.when(desenvolvimentoRepository.findById(idExistente)).thenReturn(Optional.of(desenvolvimento));
+        Mockito.when(desenvolvimentoRepository.findByIdAndClienteRepresentante(idExistente, representante)).thenReturn(Optional.of(desenvolvimento));
         Mockito.when(pedidoService.insert(any(PedidoRequest.class))).thenReturn(pedidoResponse);
         
         // ACT
@@ -268,7 +291,7 @@ public class DesenvolvimentoServiceTest {
     @Test
     public void converterEmPedidoDeveLancarDatabaseExceptionQuandoJaConvertido() {
         desenvolvimento.setVirouPedido(true);
-        Mockito.when(desenvolvimentoRepository.findById(idExistente)).thenReturn(Optional.of(desenvolvimento));
+        Mockito.when(desenvolvimentoRepository.findByIdAndClienteRepresentante(idExistente, representante)).thenReturn(Optional.of(desenvolvimento));
         
         Assertions.assertThrows(DatabaseException.class, () -> service.converterEmPedido(idExistente));
     }
@@ -276,7 +299,7 @@ public class DesenvolvimentoServiceTest {
     @Test
     public void converterEmPedidoDeveLancarDatabaseExceptionQuandoNaoAprovado() {
         desenvolvimento.setStatus(StatusDesenvolvimento.EM_ANALISE);
-        Mockito.when(desenvolvimentoRepository.findById(idExistente)).thenReturn(Optional.of(desenvolvimento));
+        Mockito.when(desenvolvimentoRepository.findByIdAndClienteRepresentante(idExistente, representante)).thenReturn(Optional.of(desenvolvimento));
         
         Assertions.assertThrows(DatabaseException.class, () -> service.converterEmPedido(idExistente));
     }
@@ -284,7 +307,7 @@ public class DesenvolvimentoServiceTest {
     @Test
     public void converterEmPedidoDeveLancarDatabaseExceptionQuandoValorConvertidoForNulo() {
         desenvolvimento.setValorConvertido(null);
-        Mockito.when(desenvolvimentoRepository.findById(idExistente)).thenReturn(Optional.of(desenvolvimento));
+        Mockito.when(desenvolvimentoRepository.findByIdAndClienteRepresentante(idExistente, representante)).thenReturn(Optional.of(desenvolvimento));
         
         Assertions.assertThrows(DatabaseException.class, () -> service.converterEmPedido(idExistente));
     }
