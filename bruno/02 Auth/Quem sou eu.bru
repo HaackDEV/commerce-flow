@@ -1,0 +1,22 @@
+meta {
+  name: Quem sou eu
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/usuarios/me
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.email: isString
+  res.body.perfil: isString
+}
+
+docs {
+  Devolve o dono do token: id, nome, email e perfil (REPRESENTANTE ou ADMIN).
+  O perfil é lido do banco a cada chamada: uma promoção a ADMIN aparece sem novo login.
+}

@@ -1,5 +1,8 @@
 package com.haackdev.commercial_management.security;
 
+import com.haackdev.commercial_management.entity.Usuario;
+import com.haackdev.commercial_management.entity.enums.RoleUsuario;
+import com.haackdev.commercial_management.repository.UsuarioRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +34,9 @@ public class SecurityRulesTest {
 
     @Autowired
     private JwtService jwtService;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
 
     private ResultActions cadastrar(String email, String senha) throws Exception {
         String corpoJson = """
@@ -126,6 +132,42 @@ public class SecurityRulesTest {
 
         // ASSERT
         resultado.andExpect(status().isOk());
+    }
+
+    // -------------------------------------------------------------
+    // USUÁRIO LOGADO (GET /usuarios/me)
+    // -------------------------------------------------------------
+
+    @Test
+    public void meDeveExigirToken() throws Exception {
+        mockMvc.perform(get("/usuarios/me")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void meDeveDevolverODonoDoTokenSemSenha() throws Exception {
+        cadastrar("me@teste.com", "senha123").andExpect(status().isCreated());
+        String token = jwtService.generateToken("me@teste.com");
+
+        mockMvc.perform(get("/usuarios/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("me@teste.com"))
+                .andExpect(jsonPath("$.nome").value("Usuario Teste"))
+                .andExpect(jsonPath("$.perfil").value("REPRESENTANTE"))
+                .andExpect(jsonPath("$.senha").doesNotExist());
+    }
+
+    @Test
+    public void meDeveMostrarPromocaoNaHoraSemNovoLogin() throws Exception {
+        cadastrar("promovido@teste.com", "senha123").andExpect(status().isCreated());
+        String token = jwtService.generateToken("promovido@teste.com"); // token emitido ANTES da promoção
+
+        Usuario usuario = usuarioRepository.findByEmail("promovido@teste.com").orElseThrow();
+        usuario.setRole(RoleUsuario.ROLE_ADMIN);
+        usuarioRepository.save(usuario);
+
+        mockMvc.perform(get("/usuarios/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.perfil").value("ADMIN"));
     }
 
     @Test

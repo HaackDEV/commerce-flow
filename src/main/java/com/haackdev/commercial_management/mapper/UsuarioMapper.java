@@ -6,6 +6,7 @@ import org.mapstruct.MappingConstants;
 import com.haackdev.commercial_management.entity.Usuario;
 import com.haackdev.commercial_management.dto.request.CadastroUsuarioRequest;
 import com.haackdev.commercial_management.dto.response.CadastroUsuarioResponse;
+import com.haackdev.commercial_management.dto.response.UsuarioResponse;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 public interface UsuarioMapper {
@@ -15,4 +16,8 @@ public interface UsuarioMapper {
     Usuario requestToUsuario(CadastroUsuarioRequest request);
 
     CadastroUsuarioResponse usuarioToCadastroUsuarioResponse(Usuario usuario);
+
+    // O perfil vai sem o prefixo do Spring Security: ROLE_ADMIN -> ADMIN
+    @Mapping(target = "perfil", expression = "java(usuario.getRole().name().replace(\"ROLE_\", \"\"))")
+    UsuarioResponse usuarioToUsuarioResponse(Usuario usuario);
 }

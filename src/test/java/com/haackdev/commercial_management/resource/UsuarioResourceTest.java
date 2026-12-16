@@ -2,6 +2,7 @@ package com.haackdev.commercial_management.resource;
 
 import com.haackdev.commercial_management.dto.request.CadastroUsuarioRequest;
 import com.haackdev.commercial_management.dto.response.CadastroUsuarioResponse;
+import com.haackdev.commercial_management.dto.response.UsuarioResponse;
 import com.haackdev.commercial_management.security.JwtService;
 import com.haackdev.commercial_management.security.UserDetailsServiceImpl;
 import com.haackdev.commercial_management.service.UsuarioService;
@@ -17,6 +18,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import static org.hamcrest.Matchers.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -92,5 +94,15 @@ public class UsuarioResourceTest {
         resultado.andExpect(jsonPath("$.errors", hasSize(1)));
         resultado.andExpect(jsonPath("$.errors[0].fieldName").value("email"));
         verify(service, never()).cadastrar(any());
+    }
+
+    @Test
+    public void meDeveRetornarUsuarioLogadoEStatusOk() throws Exception {
+        when(service.me()).thenReturn(new UsuarioResponse(4L, "Usuario Teste", "usuario@teste.com", "ADMIN"));
+
+        mockMvc.perform(get("/usuarios/me").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(4L))
+                .andExpect(jsonPath("$.perfil").value("ADMIN"));
     }
 }
