@@ -7,9 +7,13 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PagedModel;
+import org.springframework.data.web.SortDefault;
 
 import java.net.URI;
-import java.util.List;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,9 +31,9 @@ public class PedidoResource {
 
     @Operation(summary = "Busca todos os pedidos", description = "Recupera uma relação com todos os pedidos finalizados e/ou em andamento no sistema.")
     @GetMapping
-    public ResponseEntity<List<PedidoResponse>> findAll() {
-        List<PedidoResponse> pedidos = pedidoService.findAll();
-        return ResponseEntity.ok().body(pedidos);
+    public ResponseEntity<PagedModel<PedidoResponse>> findAll(@ParameterObject @SortDefault(sort = "id") Pageable pageable) {
+        Page<PedidoResponse> pedidos = pedidoService.findAll(pageable);
+        return ResponseEntity.ok().body(new PagedModel<>(pedidos));
     }
 
     @Operation(summary = "Busca um pedido por ID", description = "Acessa todos os dados de um pedido e também a sua lista inteira de itens detalhada.")

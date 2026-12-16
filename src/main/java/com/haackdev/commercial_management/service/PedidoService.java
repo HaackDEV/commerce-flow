@@ -14,7 +14,8 @@ import jakarta.persistence.EntityNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Service
 public class PedidoService {
@@ -30,9 +31,8 @@ public class PedidoService {
     }
 
     // Busca todos os pedidos cadastrados
-    public List<PedidoResponse> findAll() {
-        return pedidoRepository.findAll().stream().map(pedidoMapper::pedidoToPedidoResponse)
-                .toList();
+    public Page<PedidoResponse> findAll(Pageable pageable) {
+        return pedidoRepository.findAll(pageable).map(pedidoMapper::pedidoToPedidoResponse); // O banco já devolve só a página pedida (LIMIT/OFFSET)
     }
 
     // Busca um pedido pelo ID

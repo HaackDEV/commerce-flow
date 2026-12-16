@@ -27,6 +27,7 @@ Representantes comerciais autônomos gerenciam amostras, pilotagens e pedidos de
 - **Desenvolvimentos** — Acompanhamento de amostras e pilotagens
 - **Pedidos** — Emissão com cálculo automático de totais
 - **Conversão automática** — Desenvolvimento → Pedido com um endpoint (retorna `201 Created + Location`)
+- **Listagens paginadas** — `?page=0&size=20&sort=nomeFantasia,desc` (padrão: 20 por página, máximo 100, ordem por `id`)
 
 ---
 

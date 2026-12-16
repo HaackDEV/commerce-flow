@@ -18,6 +18,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -63,7 +65,7 @@ public class FornecedorResourceTest {
         requestDTO = new FornecedorRequest("Tech Fornecedora");
 
         // FIND ALL
-        when(service.findAll()).thenReturn(List.of(responseDTO));
+        when(service.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(responseDTO)));
 
         // FIND BY ID
         when(service.findById(idExistente)).thenReturn(responseDTO);
@@ -88,8 +90,8 @@ public class FornecedorResourceTest {
                 .accept(MediaType.APPLICATION_JSON));
 
         resultado.andExpect(status().isOk());
-        resultado.andExpect(jsonPath("$[0].id").value(idExistente));
-        resultado.andExpect(jsonPath("$[0].nomeFantasia").value("Tech Fornecedora"));
+        resultado.andExpect(jsonPath("$.content[0].id").value(idExistente));
+        resultado.andExpect(jsonPath("$.content[0].nomeFantasia").value("Tech Fornecedora"));
     }
 
     @Test

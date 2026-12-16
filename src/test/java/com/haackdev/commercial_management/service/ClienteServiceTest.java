@@ -17,6 +17,10 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
@@ -100,16 +104,17 @@ public class ClienteServiceTest {
     @Test
     public void findAllDeveRetornarLista() {
         // ARRANGE
-        Mockito.when(repository.findAll()).thenReturn(List.of(cliente));
+        Pageable pageable = PageRequest.of(0, 20);
+        Mockito.when(repository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(cliente), pageable, 1));
         Mockito.when(mapper.clienteToClienteResponse(cliente)).thenReturn(clienteResponse);
 
         // ACT
-        List<ClienteResponse> result = service.findAll();
+        Page<ClienteResponse> result = service.findAll(pageable);
 
         // ASSERT
         Assertions.assertFalse(result.isEmpty());
-        Assertions.assertEquals(1, result.size());
-        Assertions.assertEquals(idExistente, result.get(0).id());
+        Assertions.assertEquals(1, result.getContent().size());
+        Assertions.assertEquals(idExistente, result.getContent().get(0).id());
     }
 
     @Test

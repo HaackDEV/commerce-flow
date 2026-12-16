@@ -18,6 +18,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.api.Assertions;
 
 import java.util.List;
 
@@ -94,7 +99,7 @@ public class ClienteResourceTest {
         );
 
         // Regra do mock: Quando o findAll() for chamado, retorne uma lista com nosso cliente.
-        when(service.findAll()).thenReturn(List.of(responseDTO));
+        when(service.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(responseDTO)));
 
         // Regra do mock: Quando buscar por ID 1, retorne o cliente.
         when(service.findById(idExistente)).thenReturn(responseDTO);
@@ -127,8 +132,8 @@ public class ClienteResourceTest {
 
         // ASSERT (Verificações)
         resultado.andExpect(status().isOk()); // Esperamos HTTP 200 OK
-        resultado.andExpect(jsonPath("$[0].id").value(idExistente)); // Esperamos que o id do primeiro item seja 1
-        resultado.andExpect(jsonPath("$[0].nomeFantasia").value("Wonder SA"));
+        resultado.andExpect(jsonPath("$.content[0].id").value(idExistente)); // Esperamos que o id do primeiro item seja 1
+        resultado.andExpect(jsonPath("$.content[0].nomeFantasia").value("Wonder SA"));
     }
 
     @Test
@@ -147,6 +152,57 @@ public class ClienteResourceTest {
                 .accept(MediaType.APPLICATION_JSON));
 
         resultado.andExpect(status().isNotFound()); // Esperamos HTTP 404 (Tratado pelo ExceptionHandler)
+    }
+
+    // -------------------------------------------------------------
+    // CENÁRIOS DE PAGINAÇÃO
+    // Confere o Pageable que chega no service (ArgumentCaptor)
+    // -------------------------------------------------------------
+
+    private Pageable pageableRecebidoPeloService() {
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(service).findAll(captor.capture());
+        return captor.getValue();
+    }
+
+    @Test
+    public void findAllSemParametrosDeveUsarPagina0Tamanho20OrdenadaPorId() throws Exception {
+        mockMvc.perform(get("/clientes")).andExpect(status().isOk());
+
+        Pageable pageable = pageableRecebidoPeloService();
+        Assertions.assertEquals(0, pageable.getPageNumber());
+        Assertions.assertEquals(20, pageable.getPageSize()); // padrão do application.properties
+        Assertions.assertEquals(Sort.by("id"), pageable.getSort()); // ordem estável quando o front não manda sort
+    }
+
+    @Test
+    public void findAllDeveCortarTamanhoDaPaginaEm100() throws Exception {
+        mockMvc.perform(get("/clientes").param("size", "999999")).andExpect(status().isOk());
+
+        Assertions.assertEquals(100, pageableRecebidoPeloService().getPageSize());
+    }
+
+    @Test
+    public void findAllDeveRespeitarPaginaTamanhoEOrdemPedidos() throws Exception {
+        mockMvc.perform(get("/clientes")
+                        .param("page", "2")
+                        .param("size", "5")
+                        .param("sort", "nomeFantasia,desc"))
+                .andExpect(status().isOk());
+
+        Pageable pageable = pageableRecebidoPeloService();
+        Assertions.assertEquals(2, pageable.getPageNumber());
+        Assertions.assertEquals(5, pageable.getPageSize());
+        Assertions.assertEquals(Sort.by(Sort.Direction.DESC, "nomeFantasia"), pageable.getSort());
+    }
+
+    @Test
+    public void findAllDeveDevolverMetadadosDaPagina() throws Exception {
+        ResultActions resultado = mockMvc.perform(get("/clientes").accept(MediaType.APPLICATION_JSON));
+
+        resultado.andExpect(jsonPath("$.page.number").value(0));
+        resultado.andExpect(jsonPath("$.page.totalElements").value(1));
+        resultado.andExpect(jsonPath("$.page.totalPages").value(1));
     }
 
     // -------------------------------------------------------------

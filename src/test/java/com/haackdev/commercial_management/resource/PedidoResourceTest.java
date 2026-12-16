@@ -20,6 +20,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -87,7 +89,7 @@ public class PedidoResourceTest {
                 List.of(itemRequest)
         );
 
-        when(service.findAll()).thenReturn(List.of(responseDTO));
+        when(service.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(responseDTO)));
         when(service.findById(idExistente)).thenReturn(responseDTO);
         when(service.findById(idInexistente)).thenThrow(ResourceNotFoundException.class);
 
@@ -107,8 +109,8 @@ public class PedidoResourceTest {
                 .accept(MediaType.APPLICATION_JSON));
 
         resultado.andExpect(status().isOk());
-        resultado.andExpect(jsonPath("$[0].id").value(idExistente));
-        resultado.andExpect(jsonPath("$[0].clienteNomeFantasia").value("Tech Client Order"));
+        resultado.andExpect(jsonPath("$.content[0].id").value(idExistente));
+        resultado.andExpect(jsonPath("$.content[0].clienteNomeFantasia").value("Tech Client Order"));
     }
 
     @Test

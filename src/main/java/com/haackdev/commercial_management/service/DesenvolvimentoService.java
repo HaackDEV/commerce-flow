@@ -17,6 +17,8 @@ import jakarta.persistence.EntityNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -38,8 +40,8 @@ public class DesenvolvimentoService {
     }
 
     // Busca todos os desenvolvimentos cadastrados
-    public List<DesenvolvimentoResponse> findAll() {
-        return desenvolvimentoRepository.findAll().stream().map(desenvolvimentoMapper::desenvolvimentoToDesenvolvimentoResponse).toList();
+    public Page<DesenvolvimentoResponse> findAll(Pageable pageable) {
+        return desenvolvimentoRepository.findAll(pageable).map(desenvolvimentoMapper::desenvolvimentoToDesenvolvimentoResponse); // O banco já devolve só a página pedida (LIMIT/OFFSET)
     }
 
     // Busca um desenvolvimento pelo ID

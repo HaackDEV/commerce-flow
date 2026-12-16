@@ -20,6 +20,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -91,13 +95,14 @@ public class PedidoServiceTest {
 
     @Test
     public void findAllDeveRetornarListaDePedidoResponse() {
-        Mockito.when(pedidoRepository.findAll()).thenReturn(List.of(pedido));
+        Pageable pageable = PageRequest.of(0, 20);
+        Mockito.when(pedidoRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(pedido), pageable, 1));
         Mockito.when(pedidoMapper.pedidoToPedidoResponse(pedido)).thenReturn(responseDTO);
         
-        List<PedidoResponse> result = service.findAll();
+        Page<PedidoResponse> result = service.findAll(pageable);
         
         Assertions.assertFalse(result.isEmpty());
-        Assertions.assertEquals(idExistente, result.get(0).id());
+        Assertions.assertEquals(idExistente, result.getContent().get(0).id());
     }
 
     @Test

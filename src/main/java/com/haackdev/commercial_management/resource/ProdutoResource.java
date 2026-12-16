@@ -7,9 +7,13 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PagedModel;
+import org.springframework.data.web.SortDefault;
 
 import java.net.URI;
-import java.util.List;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,9 +31,9 @@ public class ProdutoResource {
 
     @Operation(summary = "Busca todos os produtos", description = "Exibe o catálogo completo de todos os produtos homologados no sistema.")
     @GetMapping
-    public ResponseEntity<List<ProdutoResponse>> findAll() {
-        List<ProdutoResponse> produtos = service.findAll();
-        return ResponseEntity.ok().body(produtos);
+    public ResponseEntity<PagedModel<ProdutoResponse>> findAll(@ParameterObject @SortDefault(sort = "id") Pageable pageable) {
+        Page<ProdutoResponse> produtos = service.findAll(pageable);
+        return ResponseEntity.ok().body(new PagedModel<>(produtos));
     }
 
     @Operation(summary = "Busca um produto por ID", description = "Exibe os detalhes, preços e atribuições técnicas de um produto utilizando seu ID.")

@@ -10,9 +10,8 @@ import com.haackdev.commercial_management.service.exceptions.ResourceNotFoundExc
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Service
 public class ClienteService {
@@ -27,8 +26,8 @@ public class ClienteService {
     }
     
     // Busca todos os clientes cadastrados
-    public List<ClienteResponse> findAll() {
-        return clienteRepository.findAll().stream().map(clienteMapper::clienteToClienteResponse).collect(Collectors.toList()); // Retorna uma lista de clientes convertidos para DTO
+    public Page<ClienteResponse> findAll(Pageable pageable) {
+        return clienteRepository.findAll(pageable).map(clienteMapper::clienteToClienteResponse); // O banco já devolve só a página pedida (LIMIT/OFFSET)
     }
 
     // Busca um cliente pelo ID
