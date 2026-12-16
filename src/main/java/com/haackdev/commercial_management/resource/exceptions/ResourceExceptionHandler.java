@@ -4,6 +4,7 @@ import com.haackdev.commercial_management.service.exceptions.DatabaseException;
 import com.haackdev.commercial_management.service.exceptions.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -38,6 +39,16 @@ public class ResourceExceptionHandler {
         String error = "Violação de integridade de dados";
         HttpStatus status = HttpStatus.BAD_REQUEST; //Retorna código 400
         String message = "Erro ao processar a requisição. Verifique se os dados enviados já existem no sistema.";
+        StandardError err = new StandardError(Instant.now(), status.value(), error, message, request.getRequestURI());
+        return ResponseEntity.status(status).body(err);
+    }
+
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<StandardError> invalidSort(PropertyReferenceException e, HttpServletRequest request) {
+        String error = "Ordenação inválida";
+        HttpStatus status = HttpStatus.BAD_REQUEST; //Retorna código 400
+        // Ex.: ?sort=campoQueNaoExiste. Sem este handler, cairia no genérico e viraria 500
+        String message = "Não é possível ordenar pelo campo '" + e.getPropertyName() + "'";
         StandardError err = new StandardError(Instant.now(), status.value(), error, message, request.getRequestURI());
         return ResponseEntity.status(status).body(err);
     }

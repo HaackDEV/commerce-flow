@@ -11,9 +11,13 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PagedModel;
+import org.springframework.data.web.SortDefault;
 
 import java.net.URI;
-import java.util.List;
 
 @RestController
 @RequestMapping(value = "/clientes")
@@ -29,9 +33,9 @@ public class ClienteResource {
 
     @Operation(summary = "Busca todos os clientes", description = "Retorna uma lista de todos os clientes cadastrados no sistema.")
     @GetMapping
-    public ResponseEntity<List<ClienteResponse>> findAll() {
-        List<ClienteResponse> clientes = service.findAll();
-        return ResponseEntity.ok().body(clientes);
+    public ResponseEntity<PagedModel<ClienteResponse>> findAll(@ParameterObject @SortDefault(sort = "id") Pageable pageable) {
+        Page<ClienteResponse> clientes = service.findAll(pageable);
+        return ResponseEntity.ok().body(new PagedModel<>(clientes));
     }
 
     @Operation(summary = "Busca um cliente por ID", description = "Recupera os detalhes de um cliente em específico filtrando pelo seu ID único.")

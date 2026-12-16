@@ -7,9 +7,13 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PagedModel;
+import org.springframework.data.web.SortDefault;
 
 import java.net.URI;
-import java.util.List;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -26,9 +30,9 @@ public class FornecedorResource {
 
     @Operation(summary = "Busca todos os fornecedores", description = "Retorna uma lista completa contendo todos os fornecedores registrados.")
     @GetMapping
-    public ResponseEntity<List<FornecedorResponse>> findAll() {
-        List<FornecedorResponse> fornecedores = service.findAll();
-        return ResponseEntity.ok().body(fornecedores);
+    public ResponseEntity<PagedModel<FornecedorResponse>> findAll(@ParameterObject @SortDefault(sort = "id") Pageable pageable) {
+        Page<FornecedorResponse> fornecedores = service.findAll(pageable);
+        return ResponseEntity.ok().body(new PagedModel<>(fornecedores));
     }
 
     @Operation(summary = "Busca um fornecedor por ID", description = "Busca de forma pontual um fornecedor na base de dados através de seu ID.")

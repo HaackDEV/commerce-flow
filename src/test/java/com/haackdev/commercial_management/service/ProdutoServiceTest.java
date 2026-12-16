@@ -17,6 +17,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -80,13 +84,14 @@ public class ProdutoServiceTest {
 
     @Test
     public void findAllDeveRetornarListaDeProdutoResponse() {
-        Mockito.when(produtoRepository.findAll()).thenReturn(List.of(produto));
+        Pageable pageable = PageRequest.of(0, 20);
+        Mockito.when(produtoRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(produto), pageable, 1));
         Mockito.when(produtoMapper.ProdutoToProdutoResponse(produto)).thenReturn(responseDTO);
         
-        List<ProdutoResponse> result = service.findAll();
+        Page<ProdutoResponse> result = service.findAll(pageable);
         
         Assertions.assertFalse(result.isEmpty());
-        Assertions.assertEquals(idExistente, result.get(0).id());
+        Assertions.assertEquals(idExistente, result.getContent().get(0).id());
     }
 
     @Test

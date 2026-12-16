@@ -22,6 +22,10 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -117,16 +121,17 @@ public class DesenvolvimentoServiceTest {
     @Test
     public void findAllDeveRetornarListaDeDesenvolvimentoResponse() {
         // ARRANGE
-        Mockito.when(desenvolvimentoRepository.findAll()).thenReturn(List.of(desenvolvimento));
+        Pageable pageable = PageRequest.of(0, 20);
+        Mockito.when(desenvolvimentoRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(desenvolvimento), pageable, 1));
         Mockito.when(desenvolvimentoMapper.desenvolvimentoToDesenvolvimentoResponse(desenvolvimento)).thenReturn(desenvolvimentoResponse);
 
         // ACT
-        List<DesenvolvimentoResponse> result = service.findAll();
+        Page<DesenvolvimentoResponse> result = service.findAll(pageable);
 
         // ASSERT
         Assertions.assertFalse(result.isEmpty());
-        Assertions.assertEquals(idExistente, result.get(0).id());
-        Assertions.assertEquals("Cliente Teste", result.get(0).clienteNomeFantasia());
+        Assertions.assertEquals(idExistente, result.getContent().get(0).id());
+        Assertions.assertEquals("Cliente Teste", result.getContent().get(0).clienteNomeFantasia());
     }
 
     @Test

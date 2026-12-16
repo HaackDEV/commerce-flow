@@ -70,7 +70,7 @@ Este documento centraliza o planejamento estratégico, as diretrizes de engenhar
 - [x] Pipeline de **CI no GitHub Actions** (build + testes a cada push/PR) e badge no README.
 - [ ] Controle de acesso baseado em **Roles** (`hasRole` / `@PreAuthorize` usando o `RoleUsuario`).
 - [x] Migrations com **Flyway** e remoção do `ddl-auto=update` em produção.
-- [ ] **Paginação** nos endpoints de listagem (`Page` / `Pageable`).
+- [x] **Paginação** nos endpoints de listagem (`Page` / `Pageable`, resposta em `PagedModel`).
 - [ ] Documentação de Schemas OpenAPI detalhados.
 - [x] Atualizar README (URL de clone ainda aponta para `sistema-gestao-wonder`).
 - [ ] *(Decisão de produto)* Isolar os dados por usuário: cada representante vê apenas seus clientes, pedidos e desenvolvimentos.

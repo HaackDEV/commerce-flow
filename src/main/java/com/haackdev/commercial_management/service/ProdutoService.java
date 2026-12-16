@@ -12,8 +12,8 @@ import com.haackdev.commercial_management.service.exceptions.ResourceNotFoundExc
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Service
 public class ProdutoService {
@@ -29,8 +29,8 @@ public class ProdutoService {
     }
 
     // Busca todos os produtos cadastrados
-    public List<ProdutoResponse> findAll() {
-        return produtoRepository.findAll().stream().map(produtoMapper::ProdutoToProdutoResponse).toList();
+    public Page<ProdutoResponse> findAll(Pageable pageable) {
+        return produtoRepository.findAll(pageable).map(produtoMapper::ProdutoToProdutoResponse); // O banco já devolve só a página pedida (LIMIT/OFFSET)
     }
 
     // Busca um produto pelo ID

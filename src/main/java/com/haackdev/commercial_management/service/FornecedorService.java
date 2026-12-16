@@ -10,8 +10,8 @@ import com.haackdev.commercial_management.service.exceptions.ResourceNotFoundExc
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Service
 public class FornecedorService {
@@ -26,8 +26,8 @@ public class FornecedorService {
     }
 
     // Busca todos os fornecedores cadastrados
-    public List<FornecedorResponse> findAll() {
-        return fornecedorRepository.findAll().stream().map(fornecedorMapper::fornecedorToFornecedorResponse).toList(); // Retorna uma lista de fornecedores convertido para DTO
+    public Page<FornecedorResponse> findAll(Pageable pageable) {
+        return fornecedorRepository.findAll(pageable).map(fornecedorMapper::fornecedorToFornecedorResponse); // O banco já devolve só a página pedida (LIMIT/OFFSET)
     }
 
     // Busca um fornecedor pelo ID

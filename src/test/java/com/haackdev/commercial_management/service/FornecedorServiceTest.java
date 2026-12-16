@@ -15,6 +15,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
@@ -64,15 +68,16 @@ public class FornecedorServiceTest {
     @Test
     public void findAllDeveRetornarListaDeFornecedorResponse() {
         // ARRANGE
-        Mockito.when(fornecedorRepository.findAll()).thenReturn(List.of(fornecedor));
+        Pageable pageable = PageRequest.of(0, 20);
+        Mockito.when(fornecedorRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(fornecedor), pageable, 1));
         Mockito.when(fornecedorMapper.fornecedorToFornecedorResponse(fornecedor)).thenReturn(responseDTO);
         
         // ACT
-        List<FornecedorResponse> result = service.findAll();
+        Page<FornecedorResponse> result = service.findAll(pageable);
         
         // ASSERT
         Assertions.assertFalse(result.isEmpty());
-        Assertions.assertEquals("Fornecedor Teste", result.get(0).nomeFantasia());
+        Assertions.assertEquals("Fornecedor Teste", result.getContent().get(0).nomeFantasia());
     }
 
     @Test
