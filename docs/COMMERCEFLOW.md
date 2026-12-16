@@ -73,7 +73,7 @@ Este documento centraliza o planejamento estratégico, as diretrizes de engenhar
 - [x] **Paginação** nos endpoints de listagem (`Page` / `Pageable`, resposta em `PagedModel`).
 - [x] Documentação de Schemas OpenAPI detalhados (respostas de erro por regra central, exemplos nos DTOs e teste que compara o Swagger com o comportamento real).
 - [x] Atualizar README (URL de clone ainda aponta para `sistema-gestao-wonder`).
-- [ ] *(Decisão de produto)* Isolar os dados por usuário: cada representante vê apenas seus clientes, pedidos e desenvolvimentos.
+- [x] *(Decisão de produto)* Isolar os dados por usuário: cada representante vê apenas seus clientes, pedidos e desenvolvimentos (o ADMIN vê tudo e transfere clientes).
 
 ### Fase 7: Interface Gráfica (Frontend)
 *Objetivo: Dar vida ao sistema com uma UI moderna e responsiva consumindo a API segura.*

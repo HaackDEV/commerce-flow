@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -62,6 +63,13 @@ public class SecurityRulesTest {
         resultado.andExpect(status().isCreated()); // HTTP 201 sem enviar token
         resultado.andExpect(jsonPath("$.email").value("publico@teste.com"));
         resultado.andExpect(jsonPath("$.senha").doesNotExist()); // a senha nunca volta na resposta
+    }
+
+    @Test
+    public void raizDoSiteDeveRedirecionarParaOSwagger() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/swagger-ui/index.html"));
     }
 
     // -------------------------------------------------------------

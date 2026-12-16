@@ -42,6 +42,7 @@ public class WebSecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Públicas: login, cadastro, documentação e health check
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/usuarios").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/health").permitAll()
 
                         // Só ADMIN: apagar qualquer coisa (é destrutivo e mexe no histórico)
@@ -51,7 +52,11 @@ public class WebSecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/fornecedores/**", "/produtos/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/fornecedores/**", "/produtos/**").hasRole("ADMIN")
 
-                        // Qualquer usuário logado: ver tudo e criar/editar clientes, desenvolvimentos e pedidos
+                        // Só ADMIN: passar um cliente (e seus pedidos) para outro representante
+                        .requestMatchers(HttpMethod.PUT, "/clientes/*/representante").hasRole("ADMIN")
+
+                        // Qualquer usuário logado: ver e criar/editar clientes, desenvolvimentos e pedidos
+                        // (o representante só enxerga a carteira dele: o filtro fica nos services)
                         .anyRequest().authenticated()
                 );
         return http.build();

@@ -25,7 +25,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Filtros de segurança ativos e banco H2 real, como no SecurityRulesTest.
  *
  * Regra aprovada:
- * - REPRESENTANTE: vê tudo; cria e edita clientes, desenvolvimentos e pedidos.
+ * - REPRESENTANTE: vê a própria carteira; cria e edita clientes, desenvolvimentos e pedidos.
+ *   (O filtro da carteira é testado no IsolamentoPorRepresentanteTest.)
  * - ADMIN: tudo do representante + cria/edita fornecedores e produtos + apaga qualquer coisa.
  *
  * Truque usado nos testes de DELETE/PUT: o id 999999 não existe.

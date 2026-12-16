@@ -6,39 +6,52 @@ import com.haackdev.commercial_management.entity.Cliente;
 import com.haackdev.commercial_management.entity.ItemPedido;
 import com.haackdev.commercial_management.entity.Pedido;
 import com.haackdev.commercial_management.mapper.PedidoMapper;
-import com.haackdev.commercial_management.repository.ClienteRepository;
 import com.haackdev.commercial_management.repository.PedidoRepository;
+import com.haackdev.commercial_management.security.UsuarioLogado;
 import com.haackdev.commercial_management.service.exceptions.DatabaseException;
 import com.haackdev.commercial_management.service.exceptions.ResourceNotFoundException;
-import jakarta.persistence.EntityNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.Optional;
+
 @Service
 public class PedidoService {
 
     private final PedidoRepository pedidoRepository;
-    private final ClienteRepository clienteRepository;
+    private final ClienteService clienteService;
     private final PedidoMapper pedidoMapper;
+    private final UsuarioLogado usuarioLogado;
 
-    public PedidoService(PedidoRepository pedidoRepository, ClienteRepository clienteRepository, PedidoMapper pedidoMapper) {
+    public PedidoService(PedidoRepository pedidoRepository, ClienteService clienteService, PedidoMapper pedidoMapper, UsuarioLogado usuarioLogado) {
         this.pedidoRepository = pedidoRepository;
-        this.clienteRepository = clienteRepository;
+        this.clienteService = clienteService;
         this.pedidoMapper = pedidoMapper;
+        this.usuarioLogado = usuarioLogado;
     }
 
-    // Busca todos os pedidos cadastrados
+    // Busca os pedidos: o ADMIN vê todos, o representante só os dos clientes dele
     public Page<PedidoResponse> findAll(Pageable pageable) {
-        return pedidoRepository.findAll(pageable).map(pedidoMapper::pedidoToPedidoResponse); // O banco já devolve só a página pedida (LIMIT/OFFSET)
+        Page<Pedido> pedidos = usuarioLogado.isAdmin()
+                ? pedidoRepository.findAll(pageable)
+                : pedidoRepository.findByClienteRepresentante(usuarioLogado.get(), pageable);
+        return pedidos.map(pedidoMapper::pedidoToPedidoResponse); // O banco já devolve só a página pedida (LIMIT/OFFSET)
     }
 
     // Busca um pedido pelo ID
     public PedidoResponse findById(Long id) {
-        return pedidoRepository.findById(id).map(pedidoMapper::pedidoToPedidoResponse)
-                .orElseThrow(() -> new ResourceNotFoundException(id));
+        return pedidoMapper.pedidoToPedidoResponse(buscarVisivel(id));
+    }
+
+    // Pedido de cliente de outro representante dá 404, como se não existisse
+    private Pedido buscarVisivel(Long id) {
+        Optional<Pedido> pedido = usuarioLogado.isAdmin()
+                ? pedidoRepository.findById(id)
+                : pedidoRepository.findByIdAndClienteRepresentante(id, usuarioLogado.get());
+        return pedido.orElseThrow(() -> new ResourceNotFoundException(id));
     }
 
     @Transactional
@@ -47,11 +60,8 @@ public class PedidoService {
         Pedido pedido = pedidoMapper.requestToPedido(request);
         pedido.setId(null);
 
-        // Verificação de integridade do Cliente
-        if (!clienteRepository.existsById(request.clienteId())) {
-            throw new ResourceNotFoundException(request.clienteId());
-        }
-        Cliente cliente = clienteRepository.getReferenceById(request.clienteId());
+        // O cliente precisa existir e ser visível para quem está logado
+        Cliente cliente = clienteService.buscarVisivel(request.clienteId());
         pedido.setCliente(cliente);
 
         // Vínculo bidirecional para itens
@@ -80,30 +90,23 @@ public class PedidoService {
     @Transactional
     // Atualiza um pedido existente
     public PedidoResponse update(Long id, PedidoRequest request) {
-        try {
-            Pedido entity = pedidoRepository.getReferenceById(id);
-            updateData(entity, request);
+        Pedido entity = buscarVisivel(id); // 404 se não existe ou se é de outro representante
+        updateData(entity, request);
 
-            // Verificação de integridade do Cliente
-            if (!clienteRepository.existsById(request.clienteId())) {
-                throw new ResourceNotFoundException(request.clienteId());
-            }
-            Cliente cliente = clienteRepository.getReferenceById(request.clienteId());
-            entity.setCliente(cliente);
+        // O cliente novo também precisa ser visível (não dá para mover o pedido para cliente alheio)
+        Cliente cliente = clienteService.buscarVisivel(request.clienteId());
+        entity.setCliente(cliente);
 
-            entity.getItens().clear();
-            Pedido pedidoTemporario = pedidoMapper.requestToPedido(request);
-            for (ItemPedido novoItem : pedidoTemporario.getItens()) {
-                entity.addItem(novoItem);
-            }
-
-            entity.setValorTotal(entity.getValorTotalCalculado());
-
-            entity = pedidoRepository.save(entity);
-            return pedidoMapper.pedidoToPedidoResponse(entity);
-        } catch (EntityNotFoundException e) {
-            throw new ResourceNotFoundException(id);
+        entity.getItens().clear();
+        Pedido pedidoTemporario = pedidoMapper.requestToPedido(request);
+        for (ItemPedido novoItem : pedidoTemporario.getItens()) {
+            entity.addItem(novoItem);
         }
+
+        entity.setValorTotal(entity.getValorTotalCalculado());
+
+        entity = pedidoRepository.save(entity);
+        return pedidoMapper.pedidoToPedidoResponse(entity);
     }
 
     // Método auxiliar para atualizar dados básicos

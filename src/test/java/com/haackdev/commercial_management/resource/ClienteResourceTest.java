@@ -2,6 +2,7 @@ package com.haackdev.commercial_management.resource;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.haackdev.commercial_management.dto.request.ClienteRequest;
+import com.haackdev.commercial_management.dto.request.TransferenciaClienteRequest;
 import com.haackdev.commercial_management.dto.response.ClienteResponse;
 import com.haackdev.commercial_management.security.JwtService;
 import com.haackdev.commercial_management.security.UserDetailsServiceImpl;
@@ -80,7 +81,9 @@ public class ClienteResourceTest {
                 "email@teste.com",
                 "Contato Desenvolvimento",
                 "Contato Compras",
-                "30/60/90"
+                "30/60/90",
+                10L,
+                "Representante Teste"
         );
 
         requestDTO = new ClienteRequest(
@@ -114,6 +117,10 @@ public class ClienteResourceTest {
         when(service.update(eq(idExistente), any(ClienteRequest.class))).thenReturn(responseDTO);
         when(service.update(eq(idInexistente), any(ClienteRequest.class))).thenThrow(ResourceNotFoundException.class);
 
+        // Regra do mock: Transferência. Cliente inexistente lança exceção.
+        when(service.transferir(eq(idExistente), any(TransferenciaClienteRequest.class))).thenReturn(responseDTO);
+        when(service.transferir(eq(idInexistente), any(TransferenciaClienteRequest.class))).thenThrow(ResourceNotFoundException.class);
+
         // Regras do mock: Deleção. doNothing é usado para métodos void.
         doNothing().when(service).delete(idExistente);
         doThrow(ResourceNotFoundException.class).when(service).delete(idInexistente);
@@ -144,6 +151,8 @@ public class ClienteResourceTest {
         resultado.andExpect(status().isOk());
         resultado.andExpect(jsonPath("$.id").value(idExistente));
         resultado.andExpect(jsonPath("$.nomeFantasia").value("Wonder SA"));
+        resultado.andExpect(jsonPath("$.representanteId").value(10L));
+        resultado.andExpect(jsonPath("$.representanteNome").value("Representante Teste"));
     }
 
     @Test
@@ -327,5 +336,39 @@ public class ClienteResourceTest {
 
         resultado.andExpect(status().isUnprocessableEntity());
         verify(service, never()).update(any(), any());
+    }
+
+    // -------------------------------------------------------------
+    // CENÁRIOS DE TRANSFERÊNCIA (PUT /clientes/{id}/representante)
+    // Aqui os filtros estão desligados: a regra "só ADMIN" é testada no AutorizacaoPorRoleTest.
+    // -------------------------------------------------------------
+
+    @Test
+    public void transferirDeveRetornarClienteEStatusOk() throws Exception {
+        ResultActions resultado = mockMvc.perform(put("/clientes/{id}/representante", idExistente)
+                .content("{\"representanteId\": 10}")
+                .contentType(MediaType.APPLICATION_JSON));
+
+        resultado.andExpect(status().isOk());
+        resultado.andExpect(jsonPath("$.representanteId").value(10L));
+    }
+
+    @Test
+    public void transferirDeveRetornarNotFoundQuandoClienteNaoExistir() throws Exception {
+        ResultActions resultado = mockMvc.perform(put("/clientes/{id}/representante", idInexistente)
+                .content("{\"representanteId\": 10}")
+                .contentType(MediaType.APPLICATION_JSON));
+
+        resultado.andExpect(status().isNotFound());
+    }
+
+    @Test
+    public void transferirDeveRetornarUnprocessableEntitySemRepresentante() throws Exception {
+        ResultActions resultado = mockMvc.perform(put("/clientes/{id}/representante", idExistente)
+                .content("{}")
+                .contentType(MediaType.APPLICATION_JSON));
+
+        resultado.andExpect(status().isUnprocessableEntity());
+        verify(service, never()).transferir(any(), any());
     }
 }

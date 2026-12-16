@@ -1,17 +1,22 @@
 package com.haackdev.commercial_management.service;
 
 import com.haackdev.commercial_management.dto.request.ClienteRequest;
+import com.haackdev.commercial_management.dto.request.TransferenciaClienteRequest;
 import com.haackdev.commercial_management.dto.response.ClienteResponse;
 import com.haackdev.commercial_management.entity.Cliente;
+import com.haackdev.commercial_management.entity.Usuario;
+import com.haackdev.commercial_management.entity.enums.RoleUsuario;
 import com.haackdev.commercial_management.mapper.ClienteMapper;
 import com.haackdev.commercial_management.repository.ClienteRepository;
+import com.haackdev.commercial_management.repository.UsuarioRepository;
+import com.haackdev.commercial_management.security.UsuarioLogado;
 import com.haackdev.commercial_management.service.exceptions.DatabaseException;
 import com.haackdev.commercial_management.service.exceptions.ResourceNotFoundException;
-import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -40,6 +45,12 @@ public class ClienteServiceTest {
     @Mock
     private ClienteMapper mapper;
 
+    @Mock
+    private UsuarioRepository usuarioRepository;
+
+    @Mock
+    private UsuarioLogado usuarioLogado;
+
     @InjectMocks
     private ClienteService service;
 
@@ -48,6 +59,7 @@ public class ClienteServiceTest {
     private Cliente cliente;
     private ClienteResponse clienteResponse;
     private ClienteRequest clienteRequest;
+    private Usuario representante;
 
     /**
      * Preparação inicial, ocorre ANTES de cada método de teste ser executado.
@@ -58,6 +70,11 @@ public class ClienteServiceTest {
         idExistente = 1L;
         idInexistente = 2L;
 
+        // Por padrão, quem está logado é um REPRESENTANTE (o caso mais restrito)
+        representante = new Usuario(10L, "Representante", "rep@teste.com", "senha", RoleUsuario.ROLE_REPRESENTANTE);
+        Mockito.lenient().when(usuarioLogado.get()).thenReturn(representante);
+        Mockito.lenient().when(usuarioLogado.isAdmin()).thenReturn(false);
+
         cliente = new Cliente();
         cliente.setId(idExistente);
         cliente.setRazaoSocial("Razão Social");
@@ -66,6 +83,7 @@ public class ClienteServiceTest {
         cliente.setEmailGeral("email@teste.com");
         cliente.setCidade("Cidade");
         cliente.setEstado("SC");
+        cliente.setRepresentante(representante);
 
         clienteResponse = new ClienteResponse(
                 idExistente,
@@ -79,7 +97,9 @@ public class ClienteServiceTest {
                 cliente.getEmailGeral(),
                 cliente.getContatoDesenvolvimento(),
                 cliente.getContatoCompras(),
-                cliente.getCondicoesPagamento()
+                cliente.getCondicoesPagamento(),
+                representante.getId(),
+                representante.getNome()
         );
 
         clienteRequest = new ClienteRequest(
@@ -102,10 +122,10 @@ public class ClienteServiceTest {
     // -------------------------------------------------------------
 
     @Test
-    public void findAllDeveRetornarLista() {
+    public void findAllDoRepresentanteDeveBuscarSoACarteiraDele() {
         // ARRANGE
         Pageable pageable = PageRequest.of(0, 20);
-        Mockito.when(repository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(cliente), pageable, 1));
+        Mockito.when(repository.findByRepresentante(representante, pageable)).thenReturn(new PageImpl<>(List.of(cliente), pageable, 1));
         Mockito.when(mapper.clienteToClienteResponse(cliente)).thenReturn(clienteResponse);
 
         // ACT
@@ -115,12 +135,29 @@ public class ClienteServiceTest {
         Assertions.assertFalse(result.isEmpty());
         Assertions.assertEquals(1, result.getContent().size());
         Assertions.assertEquals(idExistente, result.getContent().get(0).id());
+        Mockito.verify(repository, Mockito.never()).findAll(pageable);
+    }
+
+    @Test
+    public void findAllDoAdminDeveBuscarTodos() {
+        // ARRANGE
+        Mockito.when(usuarioLogado.isAdmin()).thenReturn(true);
+        Pageable pageable = PageRequest.of(0, 20);
+        Mockito.when(repository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(cliente), pageable, 1));
+        Mockito.when(mapper.clienteToClienteResponse(cliente)).thenReturn(clienteResponse);
+
+        // ACT
+        Page<ClienteResponse> result = service.findAll(pageable);
+
+        // ASSERT
+        Assertions.assertEquals(1, result.getContent().size());
+        Mockito.verify(repository, Mockito.never()).findByRepresentante(any(), any());
     }
 
     @Test
     public void findByIdDeveRetornarClienteQuandoIdExistir() {
         // ARRANGE
-        Mockito.when(repository.findById(idExistente)).thenReturn(Optional.of(cliente));
+        Mockito.when(repository.findByIdAndRepresentante(idExistente, representante)).thenReturn(Optional.of(cliente));
         Mockito.when(mapper.clienteToClienteResponse(cliente)).thenReturn(clienteResponse);
 
         // ACT
@@ -134,10 +171,25 @@ public class ClienteServiceTest {
     @Test
     public void findByIdDeveLancarResourceNotFoundExceptionQuandoIdNaoExistir() {
         // ARRANGE
-        Mockito.when(repository.findById(idInexistente)).thenReturn(Optional.empty());
+        Mockito.when(repository.findByIdAndRepresentante(idInexistente, representante)).thenReturn(Optional.empty());
 
         // ACT & ASSERT
         Assertions.assertThrows(ResourceNotFoundException.class, () -> service.findById(idInexistente));
+    }
+
+    @Test
+    public void findByIdDoAdminDeveBuscarSemFiltrarPorRepresentante() {
+        // ARRANGE
+        Mockito.when(usuarioLogado.isAdmin()).thenReturn(true);
+        Mockito.when(repository.findById(idExistente)).thenReturn(Optional.of(cliente));
+        Mockito.when(mapper.clienteToClienteResponse(cliente)).thenReturn(clienteResponse);
+
+        // ACT
+        ClienteResponse result = service.findById(idExistente);
+
+        // ASSERT
+        Assertions.assertEquals(idExistente, result.id());
+        Mockito.verify(repository, Mockito.never()).findByIdAndRepresentante(any(), any());
     }
 
     // -------------------------------------------------------------
@@ -158,6 +210,22 @@ public class ClienteServiceTest {
         Assertions.assertNotNull(result);
         Assertions.assertEquals(idExistente, result.id());
         Mockito.verify(repository, Mockito.times(1)).save(any());
+    }
+
+    @Test
+    public void insertDeveDefinirQuemEstaLogadoComoRepresentante() {
+        // ARRANGE
+        Mockito.when(mapper.requestToCliente(any())).thenReturn(new Cliente());
+        Mockito.when(repository.save(any())).thenReturn(cliente);
+        Mockito.when(mapper.clienteToClienteResponse(cliente)).thenReturn(clienteResponse);
+        ArgumentCaptor<Cliente> salvo = ArgumentCaptor.forClass(Cliente.class);
+
+        // ACT
+        service.insert(clienteRequest);
+
+        // ASSERT
+        Mockito.verify(repository).save(salvo.capture());
+        Assertions.assertEquals(representante, salvo.getValue().getRepresentante());
     }
 
     // -------------------------------------------------------------
@@ -202,7 +270,7 @@ public class ClienteServiceTest {
     @Test
     public void updateDeveRetornarClienteQuandoIdExistir() {
         // ARRANGE
-        Mockito.when(repository.getReferenceById(idExistente)).thenReturn(cliente);
+        Mockito.when(repository.findByIdAndRepresentante(idExistente, representante)).thenReturn(Optional.of(cliente));
         Mockito.when(repository.save(any())).thenReturn(cliente);
         Mockito.when(mapper.clienteToClienteResponse(cliente)).thenReturn(clienteResponse);
 
@@ -218,9 +286,46 @@ public class ClienteServiceTest {
     @Test
     public void updateDeveLancarResourceNotFoundExceptionQuandoIdNaoExistir() {
         // ARRANGE
-        Mockito.when(repository.getReferenceById(idInexistente)).thenThrow(EntityNotFoundException.class);
+        Mockito.when(repository.findByIdAndRepresentante(idInexistente, representante)).thenReturn(Optional.empty());
 
         // ACT & ASSERT
         Assertions.assertThrows(ResourceNotFoundException.class, () -> service.update(idInexistente, clienteRequest));
+        Mockito.verify(repository, Mockito.never()).save(any());
+    }
+
+    // -------------------------------------------------------------
+    // CENÁRIOS DE TRANSFERÊNCIA (o endpoint é só ADMIN)
+    // -------------------------------------------------------------
+
+    @Test
+    public void transferirDeveTrocarORepresentanteDoCliente() {
+        // ARRANGE
+        Mockito.when(usuarioLogado.isAdmin()).thenReturn(true);
+        Usuario novoRepresentante = new Usuario(20L, "Outro", "outro@teste.com", "senha", RoleUsuario.ROLE_REPRESENTANTE);
+        Mockito.when(repository.findById(idExistente)).thenReturn(Optional.of(cliente));
+        Mockito.when(usuarioRepository.findById(20L)).thenReturn(Optional.of(novoRepresentante));
+        Mockito.when(repository.save(cliente)).thenReturn(cliente);
+        Mockito.when(mapper.clienteToClienteResponse(cliente)).thenReturn(clienteResponse);
+
+        // ACT
+        service.transferir(idExistente, new TransferenciaClienteRequest(20L));
+
+        // ASSERT
+        Assertions.assertEquals(novoRepresentante, cliente.getRepresentante());
+        Mockito.verify(repository).save(cliente);
+    }
+
+    @Test
+    public void transferirDeveLancarResourceNotFoundExceptionQuandoUsuarioNaoExistir() {
+        // ARRANGE
+        Mockito.when(usuarioLogado.isAdmin()).thenReturn(true);
+        Mockito.when(repository.findById(idExistente)).thenReturn(Optional.of(cliente));
+        Mockito.when(usuarioRepository.findById(99L)).thenReturn(Optional.empty());
+
+        // ACT & ASSERT
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> service.transferir(idExistente, new TransferenciaClienteRequest(99L)));
+        Assertions.assertEquals(representante, cliente.getRepresentante());
+        Mockito.verify(repository, Mockito.never()).save(any());
     }
 }
