@@ -69,7 +69,11 @@ public class ResourceExceptionHandler {
         ValidationError err = new ValidationError(Instant.now(), status.value(), "Erro de validação", "Um ou mais campos estão inválidos", request.getRequestURI());
         
         for (FieldError f : e.getBindingResult().getFieldErrors()) {
-            err.addError(f.getField(), f.getDefaultMessage());
+            // Falha de conversão (ex.: data em outro formato num filtro): a mensagem padrão expõe classes Java
+            String message = f.isBindingFailure()
+                    ? "Valor inválido: '" + f.getRejectedValue() + "'"
+                    : f.getDefaultMessage();
+            err.addError(f.getField(), message);
         }
         
         return ResponseEntity.status(status).body(err);

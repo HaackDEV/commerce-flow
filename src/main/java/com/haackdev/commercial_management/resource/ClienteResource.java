@@ -1,5 +1,6 @@
 package com.haackdev.commercial_management.resource;
 
+import com.haackdev.commercial_management.dto.filtro.ClienteFiltro;
 import com.haackdev.commercial_management.dto.request.ClienteRequest;
 import com.haackdev.commercial_management.dto.request.TransferenciaClienteRequest;
 import com.haackdev.commercial_management.dto.response.ClienteResponse;
@@ -32,10 +33,11 @@ public class ClienteResource {
         this.service = service;
     }
 
-    @Operation(summary = "Busca todos os clientes", description = "Retorna os clientes visíveis para quem está logado: o ADMIN vê todos, o representante só a carteira dele.")
+    @Operation(summary = "Busca todos os clientes", description = "Retorna os clientes visíveis para quem está logado: o ADMIN vê todos, o representante só a carteira dele. Aceita busca por nome ou CNPJ e filtro por cidade.")
     @GetMapping
-    public ResponseEntity<PagedModel<ClienteResponse>> findAll(@ParameterObject @SortDefault(sort = "id") Pageable pageable) {
-        Page<ClienteResponse> clientes = service.findAll(pageable);
+    public ResponseEntity<PagedModel<ClienteResponse>> findAll(@ParameterObject ClienteFiltro filtro,
+                                                               @ParameterObject @SortDefault(sort = "id") Pageable pageable) {
+        Page<ClienteResponse> clientes = service.findAll(filtro, pageable);
         return ResponseEntity.ok().body(new PagedModel<>(clientes));
     }
 

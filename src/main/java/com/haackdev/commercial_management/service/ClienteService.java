@@ -1,5 +1,6 @@
 package com.haackdev.commercial_management.service;
 
+import com.haackdev.commercial_management.dto.filtro.ClienteFiltro;
 import com.haackdev.commercial_management.dto.request.ClienteRequest;
 import com.haackdev.commercial_management.dto.request.TransferenciaClienteRequest;
 import com.haackdev.commercial_management.dto.response.ClienteResponse;
@@ -8,6 +9,7 @@ import com.haackdev.commercial_management.entity.Usuario;
 import com.haackdev.commercial_management.mapper.ClienteMapper;
 import com.haackdev.commercial_management.repository.ClienteRepository;
 import com.haackdev.commercial_management.repository.UsuarioRepository;
+import com.haackdev.commercial_management.repository.specs.ClienteSpecs;
 import com.haackdev.commercial_management.security.UsuarioLogado;
 import com.haackdev.commercial_management.service.exceptions.DatabaseException;
 import com.haackdev.commercial_management.service.exceptions.ResourceNotFoundException;
@@ -15,6 +17,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.Optional;
 
@@ -35,12 +38,13 @@ public class ClienteService {
         this.usuarioLogado = usuarioLogado;
     }
     
-    // Busca os clientes: o ADMIN vê todos, o representante só a carteira dele
-    public Page<ClienteResponse> findAll(Pageable pageable) {
-        Page<Cliente> clientes = usuarioLogado.isAdmin()
-                ? clienteRepository.findAll(pageable)
-                : clienteRepository.findByRepresentante(usuarioLogado.get(), pageable);
-        return clientes.map(clienteMapper::clienteToClienteResponse); // O banco já devolve só a página pedida (LIMIT/OFFSET)
+    // Busca os clientes com os filtros preenchidos: o ADMIN vê todos, o representante só a carteira dele
+    public Page<ClienteResponse> findAll(ClienteFiltro filtro, Pageable pageable) {
+        Specification<Cliente> spec = ClienteSpecs.comFiltro(filtro);
+        if (!usuarioLogado.isAdmin()) {
+            spec = spec.and(ClienteSpecs.daCarteira(usuarioLogado.get()));
+        }
+        return clienteRepository.findAll(spec, pageable).map(clienteMapper::clienteToClienteResponse); // O banco já devolve só a página pedida (LIMIT/OFFSET)
     }
 
     // Busca um cliente pelo ID

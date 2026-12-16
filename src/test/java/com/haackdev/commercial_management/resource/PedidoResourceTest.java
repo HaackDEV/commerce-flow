@@ -89,7 +89,7 @@ public class PedidoResourceTest {
                 List.of(itemRequest)
         );
 
-        when(service.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(responseDTO)));
+        when(service.findAll(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(responseDTO)));
         when(service.findById(idExistente)).thenReturn(responseDTO);
         when(service.findById(idInexistente)).thenThrow(ResourceNotFoundException.class);
 

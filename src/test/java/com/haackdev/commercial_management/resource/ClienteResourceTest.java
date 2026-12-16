@@ -102,7 +102,7 @@ public class ClienteResourceTest {
         );
 
         // Regra do mock: Quando o findAll() for chamado, retorne uma lista com nosso cliente.
-        when(service.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(responseDTO)));
+        when(service.findAll(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(responseDTO)));
 
         // Regra do mock: Quando buscar por ID 1, retorne o cliente.
         when(service.findById(idExistente)).thenReturn(responseDTO);
@@ -170,7 +170,7 @@ public class ClienteResourceTest {
 
     private Pageable pageableRecebidoPeloService() {
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(service).findAll(captor.capture());
+        verify(service).findAll(any(), captor.capture());
         return captor.getValue();
     }
 

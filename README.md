@@ -32,6 +32,21 @@ Representantes comerciais autônomos gerenciam amostras, pilotagens e pedidos de
 - **Pedidos** — Emissão com cálculo automático de totais
 - **Conversão automática** — Desenvolvimento → Pedido com um endpoint (retorna `201 Created + Location`)
 - **Listagens paginadas** — `?page=0&size=20&sort=nomeFantasia,desc` (padrão: 20 por página, máximo 100, ordem por `id`)
+- **Busca nas listagens** — filtros opcionais que combinam entre si e com a paginação
+
+| Listagem | Filtros |
+|---|---|
+| `GET /clientes` | `busca` (razão social, nome fantasia ou CNPJ), `cidade` |
+| `GET /pedidos` | `clienteId`, `dataInicio`, `dataFim` |
+| `GET /desenvolvimentos` | `clienteId`, `status` (`EM_ANALISE`, `APROVADO`, `REPROVADO`), `dataInicio`, `dataFim` |
+| `GET /produtos` | `busca` (código ou descrição), `fornecedorId` |
+
+Exemplo: `GET /clientes?busca=calcados&cidade=blumenau&size=10`.
+
+- O texto ignora maiúsculas e acentos: `calcados` acha "Calçados".
+- O CNPJ ignora a pontuação: `12.345.678/0001-90` e `12345678` acham o mesmo cliente.
+- As datas vão no formato `AAAA-MM-DD` e incluem o próprio dia. Valor inválido responde **422** dizendo qual campo.
+- O filtro só procura dentro da carteira de quem está logado: filtrar pelo cliente de outro representante devolve lista vazia.
 
 ---
 
@@ -191,11 +206,12 @@ http://localhost:8080/swagger-ui.html
 ./mvnw verify
 ```
 
-**123 testes**, rodando a cada push e Pull Request no [GitHub Actions](https://github.com/HaackDEV/commerce-flow/actions/workflows/ci.yml):
+**201 testes**, rodando a cada push e Pull Request no [GitHub Actions](https://github.com/HaackDEV/commerce-flow/actions/workflows/ci.yml):
 
 - **Services** — regras de negócio com Mockito (incluindo senha com hash e role padrão no cadastro).
 - **Controllers** — `@WebMvcTest` com MockMvc: status, JSON de resposta e **422** para body inválido em todos os endpoints com `@Valid`.
 - **JWT** — geração e validação de token; rejeita token expirado, malformado ou assinado com outra chave.
+- **Busca (integração)** — `BuscaNasListagensTest` confere acentos, CNPJ com pontuação, períodos, status e a carteira junto com os filtros.
 - **Segurança (integração)** — `SecurityRulesTest` sobe a aplicação com os filtros reais e H2: rotas públicas, **401** sem token e o fluxo completo cadastro → login → rota protegida.
 - **Banco** — o H2 dos testes é criado pela própria migração do Flyway, então o CI quebra se migração e entidades saírem de sincronia.
 

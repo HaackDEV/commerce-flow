@@ -1,5 +1,6 @@
 package com.haackdev.commercial_management.service;
 
+import com.haackdev.commercial_management.dto.filtro.ClienteFiltro;
 import com.haackdev.commercial_management.dto.request.ClienteRequest;
 import com.haackdev.commercial_management.dto.request.TransferenciaClienteRequest;
 import com.haackdev.commercial_management.dto.response.ClienteResponse;
@@ -26,11 +27,13 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 
 /**
  * Testes Unitários da Camada de Serviço para a entidade Cliente.
@@ -125,17 +128,17 @@ public class ClienteServiceTest {
     public void findAllDoRepresentanteDeveBuscarSoACarteiraDele() {
         // ARRANGE
         Pageable pageable = PageRequest.of(0, 20);
-        Mockito.when(repository.findByRepresentante(representante, pageable)).thenReturn(new PageImpl<>(List.of(cliente), pageable, 1));
+        Mockito.when(repository.findAll(any(Specification.class), eq(pageable))).thenReturn(new PageImpl<>(List.of(cliente), pageable, 1));
         Mockito.when(mapper.clienteToClienteResponse(cliente)).thenReturn(clienteResponse);
 
         // ACT
-        Page<ClienteResponse> result = service.findAll(pageable);
+        Page<ClienteResponse> result = service.findAll(new ClienteFiltro(null, null), pageable);
 
         // ASSERT
         Assertions.assertFalse(result.isEmpty());
         Assertions.assertEquals(1, result.getContent().size());
         Assertions.assertEquals(idExistente, result.getContent().get(0).id());
-        Mockito.verify(repository, Mockito.never()).findAll(pageable);
+        Mockito.verify(usuarioLogado).get(); // a carteira entrou na consulta (o filtro real é testado em BuscaNasListagensTest)
     }
 
     @Test
@@ -143,15 +146,15 @@ public class ClienteServiceTest {
         // ARRANGE
         Mockito.when(usuarioLogado.isAdmin()).thenReturn(true);
         Pageable pageable = PageRequest.of(0, 20);
-        Mockito.when(repository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(cliente), pageable, 1));
+        Mockito.when(repository.findAll(any(Specification.class), eq(pageable))).thenReturn(new PageImpl<>(List.of(cliente), pageable, 1));
         Mockito.when(mapper.clienteToClienteResponse(cliente)).thenReturn(clienteResponse);
 
         // ACT
-        Page<ClienteResponse> result = service.findAll(pageable);
+        Page<ClienteResponse> result = service.findAll(new ClienteFiltro(null, null), pageable);
 
         // ASSERT
         Assertions.assertEquals(1, result.getContent().size());
-        Mockito.verify(repository, Mockito.never()).findByRepresentante(any(), any());
+        Mockito.verify(usuarioLogado, Mockito.never()).get(); // sem carteira para o ADMIN
     }
 
     @Test
