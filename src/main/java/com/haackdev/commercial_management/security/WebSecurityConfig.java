@@ -55,6 +55,9 @@ public class WebSecurityConfig {
                         // Só ADMIN: passar um cliente (e seus pedidos) para outro representante
                         .requestMatchers(HttpMethod.PUT, "/clientes/*/representante").hasRole("ADMIN")
 
+                        // Só ADMIN: listar os usuários (o /usuarios/me continua liberado para todos)
+                        .requestMatchers(HttpMethod.GET, "/usuarios").hasRole("ADMIN")
+
                         // Qualquer usuário logado: ver e criar/editar clientes, desenvolvimentos e pedidos
                         // (o representante só enxerga a carteira dele: o filtro fica nos services)
                         .anyRequest().authenticated()

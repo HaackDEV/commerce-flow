@@ -49,6 +49,9 @@ public class OpenApiErrorResponsesConfig {
     // Espelho da transferência de cliente do WebSecurityConfig (PUT /clientes/{id}/representante)
     private static final String TRANSFERENCIA_DE_CLIENTE = "/clientes/{id}/representante";
 
+    // Espelho da listagem de usuários do WebSecurityConfig (GET /usuarios)
+    private static final String LISTAGEM_DE_USUARIOS = "/usuarios";
+
     /** Registra os formatos de erro (StandardError e ValidationError) nos schemas do Swagger. */
     @Bean
     public OpenApiCustomizer errorSchemasCustomizer() {
@@ -106,7 +109,8 @@ public class OpenApiErrorResponsesConfig {
         boolean escritaNoCatalogo = (metodo.equals("POST") || metodo.equals("PUT"))
                 && CATALOGO.stream().anyMatch(rota::startsWith);
         boolean transferencia = metodo.equals("PUT") && rota.equals(TRANSFERENCIA_DE_CLIENTE);
-        return escritaNoCatalogo || transferencia;
+        boolean listagemDeUsuarios = metodo.equals("GET") && rota.equals(LISTAGEM_DE_USUARIOS);
+        return escritaNoCatalogo || transferencia || listagemDeUsuarios;
     }
 
     private boolean temParametro(HandlerMethod handlerMethod, Class<? extends java.lang.annotation.Annotation> anotacao) {

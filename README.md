@@ -107,6 +107,7 @@ Todo cadastro entra como **REPRESENTANTE**. O que cada perfil pode fazer:
 | Criar e editar clientes, desenvolvimentos e pedidos | ✅ (na carteira dele) | ✅ |
 | Criar e editar fornecedores e produtos (catálogo) | ❌ | ✅ |
 | Transferir um cliente para outro representante | ❌ | ✅ |
+| Listar os usuários (`GET /usuarios`) | ❌ | ✅ |
 | Apagar qualquer registro | ❌ | ✅ |
 
 Sem permissão, a API responde **403** `Seu perfil não tem permissão para esta operação`. As regras ficam centralizadas no `WebSecurityConfig`.
