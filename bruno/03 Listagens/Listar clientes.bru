@@ -1,0 +1,28 @@
+meta {
+  name: Listar clientes
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/clientes?page=0&size=5&sort=nomeFantasia,asc
+  body: none
+  auth: inherit
+}
+
+params:query {
+  page: 0
+  size: 5
+  sort: nomeFantasia,asc
+}
+
+assert {
+  res.status: eq 200
+  res.body.content: isArray
+  res.body.page.size: eq 5
+}
+
+docs {
+  Paginado: page começa em 0, size padrão 20 (máximo 100), sort=campo,asc|desc.
+  Sem sort, a ordem é por id.
+}

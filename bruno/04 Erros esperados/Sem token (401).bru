@@ -1,0 +1,16 @@
+meta {
+  name: Sem token (401)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/clientes
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.message: eq "Token ausente, inválido ou expirado"
+}

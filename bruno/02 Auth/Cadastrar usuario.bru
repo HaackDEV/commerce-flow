@@ -1,0 +1,28 @@
+meta {
+  name: Cadastrar usuario
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/usuarios
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nome": "Usuario Bruno",
+    "email": "{{email}}",
+    "senha": "{{senha}}"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  Rota pública. Usa o email e a senha do ambiente.
+  Se o email já existir, devolve 400.
+}

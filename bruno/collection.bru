@@ -1,0 +1,18 @@
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  # CommerceFlow
+
+  1. Escolha o ambiente (**producao** ou **local**) no canto superior direito.
+  2. Nas configurações do ambiente, preencha `email` e `senha` (ficam só no seu PC, nunca no Git).
+  3. Rode **02 Auth / Login**: o token é salvo sozinho na variável `token`.
+  4. As outras requisições herdam o token (Bearer) da coleção.
+
+  Sem conta ainda? Rode **02 Auth / Cadastrar usuario** antes do login.
+}
