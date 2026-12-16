@@ -44,7 +44,7 @@ Representantes comerciais autônomos gerenciam amostras, pilotagens e pedidos de
 | **Mapeamento** | MapStruct 1.6 | Conversão de DTOs em tempo de compilação, garantindo alta performance e segurança de tipos (*type-safety*). |
 | **Documentação** | Springdoc OpenAPI 3 (Swagger UI) | Contrato de API vivo e interativo, facilitando a integração para clientes/front-end. |
 | **Containers** | Docker + Docker Compose | Padronização de ambiente (o código funciona em qualquer máquina) e onboarding rápido. |
-| **Deploy** | Render (Dockerfile multi-stage) | CI/CD fluido com imagens Docker otimizadas (multi-stage) para deploy mais rápido e leve. |
+| **Deploy** | Render (Dockerfile multi-stage) | Deploy automático a cada merge na `main`, **só depois do CI passar**; o health check em `/actuator/health` mantém a versão anterior no ar se a nova não subir. Imagem Docker multi-stage, mais leve. |
 | **Testes** | JUnit 5 + Mockito + MockMvc | Testes unitários das regras de negócio, testes da camada web e testes de integração da segurança com H2. |
 | **CI** | GitHub Actions | Build e todos os testes rodam a cada push e Pull Request; nada entra na `main` com teste quebrado. |
 
