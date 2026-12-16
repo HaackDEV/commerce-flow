@@ -92,6 +92,8 @@ O token é validado a cada requisição pelo `JwtAuthFilter` (assinatura, expira
 
 No Swagger: faça login, copie o token e use o botão **Authorize**.
 
+Para saber quem está logado, use `GET /usuarios/me`. Ele devolve `id`, `nome`, `email` e `perfil` (`REPRESENTANTE` ou `ADMIN`), e o front usa para decidir o que mostrar.
+
 Cada endpoint no Swagger mostra os erros que pode devolver (401, 403, 404, 422, 400) com o formato do corpo. Essas respostas vêm de uma regra central (`OpenApiErrorResponsesConfig`), e um teste chama todos os endpoints para garantir que o Swagger não fica desatualizado em relação às regras de segurança.
 
 ### Perfis de acesso (roles)
