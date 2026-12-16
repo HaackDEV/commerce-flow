@@ -1,5 +1,6 @@
 package com.haackdev.commercial_management.resource;
 
+import com.haackdev.commercial_management.dto.filtro.PedidoFiltro;
 import com.haackdev.commercial_management.dto.request.PedidoRequest;
 import com.haackdev.commercial_management.dto.response.PedidoResponse;
 import com.haackdev.commercial_management.service.PedidoService;
@@ -29,10 +30,11 @@ public class PedidoResource {
         this.pedidoService = pedidoService;
     }
 
-    @Operation(summary = "Busca todos os pedidos", description = "Recupera uma relação com todos os pedidos finalizados e/ou em andamento no sistema.")
+    @Operation(summary = "Busca todos os pedidos", description = "Retorna os pedidos visíveis para quem está logado: o ADMIN vê todos, o representante só os dos clientes dele. Aceita filtros por cliente e por período.")
     @GetMapping
-    public ResponseEntity<PagedModel<PedidoResponse>> findAll(@ParameterObject @SortDefault(sort = "id") Pageable pageable) {
-        Page<PedidoResponse> pedidos = pedidoService.findAll(pageable);
+    public ResponseEntity<PagedModel<PedidoResponse>> findAll(@ParameterObject PedidoFiltro filtro,
+                                                              @ParameterObject @SortDefault(sort = "id") Pageable pageable) {
+        Page<PedidoResponse> pedidos = pedidoService.findAll(filtro, pageable);
         return ResponseEntity.ok().body(new PagedModel<>(pedidos));
     }
 

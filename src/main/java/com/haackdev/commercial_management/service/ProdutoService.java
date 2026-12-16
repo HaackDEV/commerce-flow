@@ -1,5 +1,6 @@
 package com.haackdev.commercial_management.service;
 
+import com.haackdev.commercial_management.dto.filtro.ProdutoFiltro;
 import com.haackdev.commercial_management.dto.request.ProdutoRequest;
 import com.haackdev.commercial_management.dto.response.ProdutoResponse;
 import com.haackdev.commercial_management.entity.Fornecedor;
@@ -7,6 +8,7 @@ import com.haackdev.commercial_management.entity.Produto;
 import com.haackdev.commercial_management.mapper.ProdutoMapper;
 import com.haackdev.commercial_management.repository.FornecedorRepository;
 import com.haackdev.commercial_management.repository.ProdutoRepository;
+import com.haackdev.commercial_management.repository.specs.ProdutoSpecs;
 import com.haackdev.commercial_management.service.exceptions.DatabaseException;
 import com.haackdev.commercial_management.service.exceptions.ResourceNotFoundException;
 import jakarta.persistence.EntityNotFoundException;
@@ -28,9 +30,9 @@ public class ProdutoService {
         this.fornecedorRepository = fornecedorRepository;
     }
 
-    // Busca todos os produtos cadastrados
-    public Page<ProdutoResponse> findAll(Pageable pageable) {
-        return produtoRepository.findAll(pageable).map(produtoMapper::ProdutoToProdutoResponse); // O banco já devolve só a página pedida (LIMIT/OFFSET)
+    // Busca os produtos com os filtros preenchidos (o catálogo é o mesmo para todos)
+    public Page<ProdutoResponse> findAll(ProdutoFiltro filtro, Pageable pageable) {
+        return produtoRepository.findAll(ProdutoSpecs.comFiltro(filtro), pageable).map(produtoMapper::ProdutoToProdutoResponse); // O banco já devolve só a página pedida (LIMIT/OFFSET)
     }
 
     // Busca um produto pelo ID

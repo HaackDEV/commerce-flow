@@ -1,5 +1,6 @@
 package com.haackdev.commercial_management.resource;
 
+import com.haackdev.commercial_management.dto.filtro.ProdutoFiltro;
 import com.haackdev.commercial_management.dto.request.ProdutoRequest;
 import com.haackdev.commercial_management.dto.response.ProdutoResponse;
 import com.haackdev.commercial_management.service.ProdutoService;
@@ -29,10 +30,11 @@ public class ProdutoResource {
         this.service = service;
     }
 
-    @Operation(summary = "Busca todos os produtos", description = "Exibe o catálogo completo de todos os produtos homologados no sistema.")
+    @Operation(summary = "Busca todos os produtos", description = "Exibe o catálogo de produtos homologados, o mesmo para todos os usuários. Aceita busca por código ou descrição e filtro por fornecedor.")
     @GetMapping
-    public ResponseEntity<PagedModel<ProdutoResponse>> findAll(@ParameterObject @SortDefault(sort = "id") Pageable pageable) {
-        Page<ProdutoResponse> produtos = service.findAll(pageable);
+    public ResponseEntity<PagedModel<ProdutoResponse>> findAll(@ParameterObject ProdutoFiltro filtro,
+                                                               @ParameterObject @SortDefault(sort = "id") Pageable pageable) {
+        Page<ProdutoResponse> produtos = service.findAll(filtro, pageable);
         return ResponseEntity.ok().body(new PagedModel<>(produtos));
     }
 

@@ -85,7 +85,7 @@ public class ProdutoResourceTest {
         );
 
         // FIND ALL
-        when(service.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(responseDTO)));
+        when(service.findAll(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(responseDTO)));
 
         // FIND BY ID
         when(service.findById(idExistente)).thenReturn(responseDTO);

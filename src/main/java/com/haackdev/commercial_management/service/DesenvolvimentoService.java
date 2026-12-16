@@ -1,5 +1,6 @@
 package com.haackdev.commercial_management.service;
 
+import com.haackdev.commercial_management.dto.filtro.DesenvolvimentoFiltro;
 import com.haackdev.commercial_management.dto.request.DesenvolvimentoRequest;
 import com.haackdev.commercial_management.dto.request.ItemPedidoRequest;
 import com.haackdev.commercial_management.dto.request.PedidoRequest;
@@ -10,6 +11,7 @@ import com.haackdev.commercial_management.entity.enums.StatusDesenvolvimento;
 import com.haackdev.commercial_management.mapper.DesenvolvimentoMapper;
 import com.haackdev.commercial_management.repository.DesenvolvimentoRepository;
 import com.haackdev.commercial_management.repository.ProdutoRepository;
+import com.haackdev.commercial_management.repository.specs.DesenvolvimentoSpecs;
 import com.haackdev.commercial_management.security.UsuarioLogado;
 import com.haackdev.commercial_management.service.exceptions.DatabaseException;
 import com.haackdev.commercial_management.service.exceptions.ResourceNotFoundException;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -41,12 +44,13 @@ public class DesenvolvimentoService {
         this.usuarioLogado = usuarioLogado;
     }
 
-    // Busca os desenvolvimentos: o ADMIN vê todos, o representante só os dos clientes dele
-    public Page<DesenvolvimentoResponse> findAll(Pageable pageable) {
-        Page<Desenvolvimento> desenvolvimentos = usuarioLogado.isAdmin()
-                ? desenvolvimentoRepository.findAll(pageable)
-                : desenvolvimentoRepository.findByClienteRepresentante(usuarioLogado.get(), pageable);
-        return desenvolvimentos.map(desenvolvimentoMapper::desenvolvimentoToDesenvolvimentoResponse); // O banco já devolve só a página pedida (LIMIT/OFFSET)
+    // Busca os desenvolvimentos com os filtros preenchidos: o ADMIN vê todos, o representante só os dos clientes dele
+    public Page<DesenvolvimentoResponse> findAll(DesenvolvimentoFiltro filtro, Pageable pageable) {
+        Specification<Desenvolvimento> spec = DesenvolvimentoSpecs.comFiltro(filtro);
+        if (!usuarioLogado.isAdmin()) {
+            spec = spec.and(DesenvolvimentoSpecs.daCarteira(usuarioLogado.get()));
+        }
+        return desenvolvimentoRepository.findAll(spec, pageable).map(desenvolvimentoMapper::desenvolvimentoToDesenvolvimentoResponse); // O banco já devolve só a página pedida (LIMIT/OFFSET)
     }
 
     // Busca um desenvolvimento pelo ID

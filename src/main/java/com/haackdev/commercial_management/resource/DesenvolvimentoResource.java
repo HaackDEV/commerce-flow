@@ -1,5 +1,6 @@
 package com.haackdev.commercial_management.resource;
 
+import com.haackdev.commercial_management.dto.filtro.DesenvolvimentoFiltro;
 import com.haackdev.commercial_management.dto.request.DesenvolvimentoRequest;
 import com.haackdev.commercial_management.dto.response.DesenvolvimentoResponse;
 import com.haackdev.commercial_management.dto.response.PedidoResponse;
@@ -30,10 +31,11 @@ public class DesenvolvimentoResource {
         this.service = service;
     }
 
-    @Operation(summary = "Busca todos os desenvolvimentos", description = "Retorna uma lista de todos os desenvolvimentos (potenciais pedidos) cadastrados.")
+    @Operation(summary = "Busca todos os desenvolvimentos", description = "Retorna os desenvolvimentos (potenciais pedidos) visíveis para quem está logado: o ADMIN vê todos, o representante só os dos clientes dele. Aceita filtros por cliente, status e período de solicitação.")
     @GetMapping
-    public ResponseEntity<PagedModel<DesenvolvimentoResponse>> findAll(@ParameterObject @SortDefault(sort = "id") Pageable pageable) {
-        Page<DesenvolvimentoResponse> desenvolvimentos = service.findAll(pageable);
+    public ResponseEntity<PagedModel<DesenvolvimentoResponse>> findAll(@ParameterObject DesenvolvimentoFiltro filtro,
+                                                                       @ParameterObject @SortDefault(sort = "id") Pageable pageable) {
+        Page<DesenvolvimentoResponse> desenvolvimentos = service.findAll(filtro, pageable);
         return ResponseEntity.ok().body(new PagedModel<>(desenvolvimentos));
     }
 

@@ -1,5 +1,6 @@
 package com.haackdev.commercial_management.service;
 
+import com.haackdev.commercial_management.dto.filtro.ProdutoFiltro;
 import com.haackdev.commercial_management.dto.request.ProdutoRequest;
 import com.haackdev.commercial_management.dto.response.ProdutoResponse;
 import com.haackdev.commercial_management.entity.Fornecedor;
@@ -21,6 +22,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -85,10 +87,10 @@ public class ProdutoServiceTest {
     @Test
     public void findAllDeveRetornarListaDeProdutoResponse() {
         Pageable pageable = PageRequest.of(0, 20);
-        Mockito.when(produtoRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(produto), pageable, 1));
+        Mockito.when(produtoRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(new PageImpl<>(List.of(produto), pageable, 1));
         Mockito.when(produtoMapper.ProdutoToProdutoResponse(produto)).thenReturn(responseDTO);
         
-        Page<ProdutoResponse> result = service.findAll(pageable);
+        Page<ProdutoResponse> result = service.findAll(new ProdutoFiltro(null, null), pageable);
         
         Assertions.assertFalse(result.isEmpty());
         Assertions.assertEquals(idExistente, result.getContent().get(0).id());

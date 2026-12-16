@@ -99,7 +99,7 @@ public class DesenvolvimentoResourceTest {
                 10L, 1L, "Tech Client", LocalDate.now(), null, null, null, List.of()
         );
 
-        when(service.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(responseDTO)));
+        when(service.findAll(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(responseDTO)));
         when(service.findById(idExistente)).thenReturn(responseDTO);
         when(service.findById(idInexistente)).thenThrow(ResourceNotFoundException.class);
 
