@@ -2,6 +2,7 @@ package com.haackdev.commercial_management.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -18,10 +19,13 @@ public class WebSecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
+    private final JsonAccessDeniedHandler jsonAccessDeniedHandler;
 
-    public WebSecurityConfig(JwtAuthFilter jwtAuthFilter, JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint) {
+    public WebSecurityConfig(JwtAuthFilter jwtAuthFilter, JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint,
+                             JsonAccessDeniedHandler jsonAccessDeniedHandler) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.jwtAuthenticationEntryPoint = jwtAuthenticationEntryPoint;
+        this.jsonAccessDeniedHandler = jsonAccessDeniedHandler;
     }
 
     @Bean
@@ -31,9 +35,23 @@ public class WebSecurityConfig {
                 .httpBasic(basic -> basic.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
-                .exceptionHandling(ex -> ex.authenticationEntryPoint(jwtAuthenticationEntryPoint)) // 401 em vez de 403 sem token
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(jwtAuthenticationEntryPoint) // 401: sem token ou token inválido
+                        .accessDeniedHandler(jsonAccessDeniedHandler))         // 403: logado, mas sem permissão
+                // As regras são lidas de cima para baixo: vale a PRIMEIRA que bater com a requisição
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/login", "/usuarios", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/health").permitAll()
+                        // Públicas: login, cadastro, documentação e health check
+                        .requestMatchers(HttpMethod.POST, "/auth/login", "/usuarios").permitAll()
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/health").permitAll()
+
+                        // Só ADMIN: apagar qualquer coisa (é destrutivo e mexe no histórico)
+                        .requestMatchers(HttpMethod.DELETE, "/**").hasRole("ADMIN")
+
+                        // Só ADMIN: criar e editar o catálogo (fornecedores e produtos)
+                        .requestMatchers(HttpMethod.POST, "/fornecedores/**", "/produtos/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/fornecedores/**", "/produtos/**").hasRole("ADMIN")
+
+                        // Qualquer usuário logado: ver tudo e criar/editar clientes, desenvolvimentos e pedidos
                         .anyRequest().authenticated()
                 );
         return http.build();
