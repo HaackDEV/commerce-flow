@@ -20,5 +20,14 @@ jobs:
           java-version: '25'
           cache: maven
 
+      # O ./mvnw baixa o próprio Maven a cada execução (o "cache: maven" acima só guarda as
+      # dependências). Guardar o Maven também evita que uma oscilação no Maven Central
+      # derrube o CI antes dos testes. A chave muda junto com a versão do Maven.
+      - name: Cache do Maven Wrapper
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+
       - name: Build e testes
         run: ./mvnw -B verify
