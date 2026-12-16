@@ -88,6 +88,8 @@ O token é validado a cada requisição pelo `JwtAuthFilter` (assinatura, expira
 
 No Swagger: faça login, copie o token e use o botão **Authorize**.
 
+Cada endpoint no Swagger mostra os erros que pode devolver (401, 403, 404, 422, 400) com o formato do corpo. Essas respostas vêm de uma regra central (`OpenApiErrorResponsesConfig`), e um teste chama todos os endpoints para garantir que o Swagger não fica desatualizado em relação às regras de segurança.
+
 ### Perfis de acesso (roles)
 
 Todo cadastro entra como **REPRESENTANTE**. O que cada perfil pode fazer:
