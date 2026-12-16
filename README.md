@@ -83,9 +83,31 @@ O token é validado a cada requisição pelo `JwtAuthFilter` (assinatura, expira
 |---|---|---|
 | Rota protegida sem token, ou com token inválido/expirado | **401** | `Token ausente, inválido ou expirado` |
 | Login com email ou senha errados | **401** | `Email ou senha inválidos` (a mesma nos dois casos, para não revelar quais emails existem) |
+| Logado, mas o perfil não permite (ex.: REPRESENTANTE apagando) | **403** | `Seu perfil não tem permissão para esta operação` |
 | Body inválido (Bean Validation) | **422** | Lista de campos em `errors[]` |
 
 No Swagger: faça login, copie o token e use o botão **Authorize**.
+
+### Perfis de acesso (roles)
+
+Todo cadastro entra como **REPRESENTANTE**. O que cada perfil pode fazer:
+
+| Operação | REPRESENTANTE | ADMIN |
+|---|---|---|
+| Ver tudo (listagens e detalhes) | ✅ | ✅ |
+| Criar e editar clientes, desenvolvimentos e pedidos | ✅ | ✅ |
+| Criar e editar fornecedores e produtos (catálogo) | ❌ | ✅ |
+| Apagar qualquer registro | ❌ | ✅ |
+
+Sem permissão, a API responde **403** `Seu perfil não tem permissão para esta operação`. As regras ficam centralizadas no `WebSecurityConfig`.
+
+Não existe endpoint para virar ADMIN, de propósito. O primeiro admin é promovido direto no banco por quem tem acesso a ele:
+
+```sql
+update tb_usuario set role = 'ROLE_ADMIN' where email = 'email-do-usuario';
+```
+
+Vale na hora, sem precisar logar de novo: o `JwtAuthFilter` busca o usuário (e o perfil) no banco a cada requisição; o token só carrega o email.
 
 ---
 

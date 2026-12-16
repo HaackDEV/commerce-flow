@@ -68,7 +68,7 @@ Este documento centraliza o planejamento estratégico, as diretrizes de engenhar
 - [x] Retornar **401** (e não 403) em requisições sem token.
 - [x] Instalar o GitHub App da Render para o **auto-deploy** voltar a funcionar (deploy só depois do CI passar, com health check em `/actuator/health`).
 - [x] Pipeline de **CI no GitHub Actions** (build + testes a cada push/PR) e badge no README.
-- [ ] Controle de acesso baseado em **Roles** (`hasRole` / `@PreAuthorize` usando o `RoleUsuario`).
+- [x] Controle de acesso baseado em **Roles** (`hasRole` no `WebSecurityConfig` usando o `RoleUsuario`; 403 em JSON).
 - [x] Migrations com **Flyway** e remoção do `ddl-auto=update` em produção.
 - [x] **Paginação** nos endpoints de listagem (`Page` / `Pageable`, resposta em `PagedModel`).
 - [ ] Documentação de Schemas OpenAPI detalhados.
